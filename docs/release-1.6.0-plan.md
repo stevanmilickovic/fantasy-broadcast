@@ -2,6 +2,8 @@
 
 Status: planned; application implementation has not started.
 
+Development sequence: [development plan](release-1.6.0-development-plan.md).
+
 The current application and changelog are at 1.5.4. Target 1.6.0 for this
 feature release. This document does not bump application versions or claim the
 features are released. It supersedes subscription-required product assumptions
