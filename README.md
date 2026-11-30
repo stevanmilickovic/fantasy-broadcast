@@ -195,6 +195,7 @@ AI should not calculate scores or infer facts. It should only turn verified back
 
 ## Documentation
 
+- [Release 1.6.0 plan: freemium leagues and league competitions](docs/release-1.6.0-plan.md)
 - [Product brief](Fantasy%20Broadcast%20Service.md)
 - [FPL discovery notes](docs/fpl-discovery.md)
 - [FPL JSON structures](docs/fpl-json-structures.md)

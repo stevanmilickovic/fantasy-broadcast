@@ -1,5 +1,8 @@
 # Next version: identity, navigation and live league information
 
+For the upcoming freemium release, see the [1.6.0 release plan](release-1.6.0-plan.md).
+This document records the earlier completed work.
+
 Status: steps 1–19 are implemented and the integrated testing handoff is complete.
 No implementation steps remain. Physical-device and provider release checks are recorded
 in [the verification handoff](next-version-verification.md) for acceptance testing.
