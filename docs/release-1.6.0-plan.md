@@ -17,10 +17,10 @@ Fantasy Broadcast league registration.
 | Free | Premium |
 | --- | --- |
 | Live match broadcasts, including live broadcast points | Everything in Free |
-| Regular FPL league standings, fixtures and results | Live calculations within the league view |
+| Live league-view standings and matchups, plus regular FPL fixtures and results | |
 | Team and squad information | Custom team emblems |
 | Standard broadcast appearance | Advertisement-free experience |
-| Regular FPL league data | League chat |
+| Regular FPL league data and league chat | |
 | Advertisements | AI-generated images with configurable usage limits |
 | | Custom league penalties and point deductions |
 | | Custom single-leg knockout cups |
@@ -140,10 +140,12 @@ customizations, access, broadcasts and deductions must never leak between regist
 
 ### 3. Gate existing premium features
 
-Gate league-view live standings and matchups, their HTTP endpoints and SSE feed,
-chat reads/writes and custom emblem operations/rendering. Stop premium polling when
-unavailable, clear stale premium state on downgrade and react to expiry in active
-streams. Keep regular FPL views and live broadcast points available to Free.
+Gate custom emblem operations/rendering. Stop premium polling when unavailable and
+clear stale premium state on downgrade. Keep league-view live standings and matchups,
+their HTTP endpoints and SSE feed, chat reads/writes, regular FPL views and live
+broadcast points available to Free. Preserve membership/privacy checks and existing
+chat validation and rate limits. Subscription expiry must not interrupt these free
+features or their active streams.
 
 On expiry, retain stored emblems, settings, competitions, penalties and achievements.
 Use standard appearance where customization is unavailable; restore retained features
@@ -271,9 +273,12 @@ Do not infer new commentator pricing or additional competition formats.
   authentication. Verify Premium remains €6.99/month and existing subscriptions renew
   without price/item changes. Test existing purchase recovery and delayed webhooks.
 - Verify unpaid and expired leagues retain ordinary data, standard broadcasts and
-  live broadcast points. Test cancellation, grace, refunds and narration compatibility.
-- Verify premium backend denial for direct requests, active streams, chat and image
-  URLs, including cross-registration attempts. Verify renewal restores retained data.
+  live broadcast points, live league-view standings and matchups (HTTP and SSE), and
+  chat reads/writes. Test cancellation, grace, refunds and narration compatibility;
+  expiry must not interrupt free streams or chat.
+- Verify premium backend denial for custom emblem operations and image
+  URLs, including cross-registration attempts. Preserve membership/privacy checks on
+  free live views and chat. Verify renewal restores retained premium data.
 - Verify penalties alter only local championship totals, preserve revisions and revoke
   correctly; verify no cross-registration or cross-season effects.
 - Verify cups with 2, 3, 5 and power-of-two participant counts, byes, equal scores,
