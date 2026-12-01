@@ -48,7 +48,7 @@ test('checkout X restores the selected plan and permits reopening without a dupl
 }) => {
   const requests = await mockCheckout(page)
   await page.goto('/leagues/checkout?fplLeagueId=42&leagueType=DRAFT')
-  await page.getByRole('radio', { name: /Standard/ }).check()
+  await page.getByRole('radio', { name: /Premium/ }).check()
   await page.getByRole('checkbox').check()
   const plan = page.locator('.checkout-pay')
   for (let attempt = 1; attempt <= 2; attempt++) {
@@ -77,7 +77,7 @@ test('leaving registration closes the overlay and ignores late completion', asyn
   await page.getByRole('link', { name: 'Register', exact: true }).click()
   await page.getByRole('textbox', { name: 'FPL league ID' }).fill('42')
   await expect(page.getByLabel('League verified')).toBeVisible()
-  await page.getByRole('radio', { name: /Standard/ }).check()
+  await page.getByRole('radio', { name: /Premium/ }).check()
   await page.getByRole('checkbox').check()
   await page.getByRole('button', { name: 'Continue to payment', exact: true }).click()
   await expect(page.locator('iframe')).toHaveCount(1)

@@ -116,7 +116,17 @@ export async function mockApp(page: Page, user: AuthUser | null = viewer) {
         return route.fulfill({
           json: { items: leagues, page: 0, size: 10, totalItems: leagues.length },
         })
-      if (path === '/api/customer/leagues') return route.fulfill({ json: leagues })
+      if (path === '/api/customer/leagues')
+        return route.fulfill({
+          json:
+            route.request().method() === 'POST'
+              ? {
+                  ...leagues[0],
+                  ...route.request().postDataJSON(),
+                  entitlements: { premium: false, aiNarration: false, voiceNarration: false },
+                }
+              : leagues,
+        })
       if (/^\/api\/customer\/leagues\/\d+\/live$/.test(path))
         return route.fulfill({
           json: {

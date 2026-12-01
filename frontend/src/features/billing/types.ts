@@ -5,6 +5,7 @@ export type LeaguePaymentPreview = {
   managerCount: number
   registrationEligible: boolean
   validationMessage: string | null
+  alreadyRegistered?: boolean
   checkoutReady: boolean
 }
 
@@ -20,6 +21,7 @@ export type PaddleCheckout = {
 }
 
 export type BillingPlan = 'STANDARD' | 'AI_BROADCASTER'
+export type RegistrationPlan = 'FREE' | BillingPlan
 export type Subscription = {
   linked: boolean
   subscriptionId: string | null

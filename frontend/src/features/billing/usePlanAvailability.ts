@@ -8,7 +8,7 @@ export function usePlanAvailability() {
     aiBroadcasterEnabled: query.data?.aiBroadcasterEnabled === true,
     notice:
       query.status === 'error'
-        ? 'AI plan availability could not be checked. Standard remains available.'
+        ? 'AI plan availability could not be checked. Free and Premium remain available.'
         : null,
   }
 }

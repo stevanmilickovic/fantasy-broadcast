@@ -62,9 +62,7 @@ export function LeagueSubscriptionSettings({
     <details className="league-management-disclosure">
       <summary>
         Subscription
-        {query.data && (
-          <small>{query.data.linked ? planName(query.data.plan) : 'No linked subscription'}</small>
-        )}
+        {query.data && <small>{query.data.linked ? planName(query.data.plan) : 'Free'}</small>}
         <ChevronDown size={16} aria-hidden="true" />
       </summary>
       <section className="league-subscription-settings" aria-label="Subscription details">
@@ -135,12 +133,20 @@ function SubscriptionDetails({
     <div className="subscription-grid">
       <article className="subscription-card">
         <CreditCard size={25} aria-hidden="true" />
-        <h2>{subscription.linked ? planName(subscription.plan) : 'No linked subscription'}</h2>
+        <h2>{subscription.linked ? planName(subscription.plan) : 'Free'}</h2>
         {!subscription.linked ? (
-          <p>
-            This league has no Paddle subscription linked yet. Contact support if you have already
-            paid.
-          </p>
+          <>
+            <p>Live broadcasts, standings, teams, chat and image exports are available for Free.</p>
+            <button
+              onClick={() =>
+                navigate(
+                  `/leagues/checkout?fplLeagueId=${league.fplLeagueId}&leagueType=${league.leagueType}&plan=STANDARD`,
+                )
+              }
+            >
+              Upgrade to Premium
+            </button>
+          </>
         ) : (
           <>
             <p>
@@ -198,7 +204,7 @@ function SubscriptionDetails({
                       ? 'Keep AI Broadcaster'
                       : subscription.plan === 'STANDARD'
                         ? 'Upgrade to AI'
-                        : 'Downgrade to Standard'}
+                        : 'Downgrade to Premium'}
                   </button>
                 )}
               {['active', 'past_due'].includes(subscription.status ?? '') && (
@@ -224,7 +230,7 @@ function SubscriptionDetails({
                 <button
                   onClick={() =>
                     navigate(
-                      `/leagues/checkout?fplLeagueId=${league.fplLeagueId}&leagueType=${league.leagueType}`,
+                      `/leagues/checkout?fplLeagueId=${league.fplLeagueId}&leagueType=${league.leagueType}&plan=STANDARD`,
                     )
                   }
                 >

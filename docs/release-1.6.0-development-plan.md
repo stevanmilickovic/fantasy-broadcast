@@ -1,7 +1,7 @@
 # Release 1.6.0 development plan
 
-Status: step 1 product decisions confirmed; steps 2 and 3 implemented and locally verified.
-Steps 4–12 remain planned; version 1.6.0 has not been released.
+Status: step 1 product decisions confirmed; steps 2–4 implemented and locally verified.
+Steps 5–12 remain planned; version 1.6.0 has not been released.
 
 Based on the [release requirements](release-1.6.0-plan.md). Outstanding product
 choices below remain decisions to resolve before their dependent implementation.
@@ -87,13 +87,35 @@ plan selection and the nonblocking already-registered warning remain in step 4.
 
 ## 4. Enable Free registration and Premium upgrades
 
-Add registration without checkout, retaining league verification, manager limits,
-and private-by-default behavior. Show Free first and Premium second, preserve plan
-selection through authentication, and display the nonblocking already-registered
-warning.
+Completed:
 
-Premium checkout failure must leave a usable Free registration. Test retries,
-delayed webhooks, upgrades, and following existing registrations.
+- Enabled authenticated Free registration through the existing registration endpoint,
+  preserving registration controls, FPL verification, manager limits, private-by-default
+  creation and owner-scoped duplicate prevention.
+- Added Free as the first/default registration option and the first pricing card,
+  followed by Premium at the unchanged €6.99/month. Retained the `STANDARD` billing code,
+  provider prices and AI Broadcaster compatibility. Free uses no Paddle checkout.
+- Preserved Free/Premium/AI plan intent through the existing authentication and email
+  verification workflow and validated registration-intent storage.
+- Added a nonblocking already-registered warning after verification. Its backend flag
+  reveals no other registration IDs, owner details or account information. Following
+  remains a separate workflow.
+- Premium attempts create or reuse the owner's Free registration before contacting
+  Paddle. Registration commits separately so unavailable, failed, uncertain or closed
+  checkout leaves the league usable. The UI offers a link to open that league.
+- Added Upgrade to Premium to Free league management and explicit paid-plan selection
+  for resubscription. Existing registrations are reused, including on delayed webhook
+  fulfillment and concurrent Free/paid requests.
+
+Verification: 211 backend tests; frontend `npm run check` including 115 tests and a
+production build; browser workflows across all six configured viewport sizes covering
+Free creation without payment, warnings, pricing/order, upgrades, consent, authentication,
+checkout retries/completion, management and subscription transitions. Isolated MySQL 8.4
+checks used the actual Spring transaction proxy to verify committed Free fallback,
+uncertain checkout, delayed/repeated Premium fulfillment and concurrent Free/paid creation.
+
+No production changes or live Paddle operations were performed. Premium emblem enforcement
+remains in step 5; remaining product/policy copy is completed in step 12.
 
 ## 5. Apply Premium restrictions to custom emblems
 

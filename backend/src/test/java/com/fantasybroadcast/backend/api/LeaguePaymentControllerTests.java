@@ -38,6 +38,22 @@ class LeaguePaymentControllerTests {
 	}
 
 	@Test
+	void previewWarnsAboutOtherRegistrationsWithoutBlockingOrExposingThem() {
+		var sessions = new SessionService();
+		var request = new MockHttpServletRequest();
+		request.setCookies(new Cookie(SessionService.COOKIE_NAME, sessions.create(new CurrentUser(1, "owner@example.com", "Owner", UserRole.USER))));
+		var leagues = mock(LeagueRegistrationService.class);
+		when(leagues.preview(42, FplLeagueType.DRAFT)).thenReturn(new LeagueRegistrationService.LeaguePreview("Test league", 8, null));
+		when(leagues.hasOtherRegistration(1, 42, FplLeagueType.DRAFT)).thenReturn(true);
+		var controller = new LeaguePaymentController(sessions, leagues, new PaddleProperties(), mock(PaddleCheckoutService.class), new BroadcastSecurityProperties());
+		var preview = controller.preview(request, 42, FplLeagueType.DRAFT);
+		assertThat(preview.registrationEligible()).isTrue();
+		assertThat(preview.alreadyRegistered()).isTrue();
+		assertThat(preview.checkoutReady()).isFalse();
+		assertThat(new tools.jackson.databind.ObjectMapper().writeValueAsString(preview)).doesNotContain("owner", "email", "userId", "leagueId");
+	}
+
+	@Test
 	void disabledRegistrationDisablesCheckoutEvenWhenPaddleAndTheLeagueAreValid() {
 		var sessions = new SessionService();
 		var request = new MockHttpServletRequest();

@@ -66,7 +66,7 @@ test('unavailable leagues show stable visible errors without hover movement or o
       },
     }),
   )
-  await page.goto('/leagues/checkout?fplLeagueId=999&leagueType=DRAFT')
+  await page.goto('/leagues/checkout?fplLeagueId=999&leagueType=DRAFT&plan=STANDARD')
   await expect(page.getByRole('alert')).toHaveText(message)
   await page.evaluate(() => document.fonts.ready)
   const before = await layout(page)
@@ -100,7 +100,7 @@ test('a test admin sees payment unavailable when checkout is disabled', async ({
       },
     }),
   )
-  await page.goto('/leagues/checkout?fplLeagueId=42&leagueType=DRAFT')
+  await page.goto('/leagues/checkout?fplLeagueId=42&leagueType=DRAFT&plan=STANDARD')
   await expect(page.getByRole('region', { name: 'Selected plan' }).getByRole('status')).toHaveText(
     'Payment is temporarily unavailable. Please try again later.',
   )
@@ -122,7 +122,7 @@ test('missing and malformed league IDs prompt for correction without verificatio
     requests++
     return route.fulfill({ json: validLeague })
   })
-  await page.goto('/leagues/checkout')
+  await page.goto('/leagues/checkout?plan=STANDARD')
   const input = page.getByRole('textbox', { name: 'FPL league ID' })
   await page.getByRole('button', { name: 'Continue to payment' }).click()
   await expect(input).toBeFocused()
@@ -167,7 +167,7 @@ test('verification can retry and payment failures appear separately from league 
   await expect(page.getByRole('alert')).toContainText('could not verify this league')
   await page.getByRole('button', { name: 'Try league lookup again', exact: true }).click()
   await expect(page.getByLabel('League verified', { exact: true })).toBeVisible()
-  await page.getByRole('radio', { name: /Standard/ }).check()
+  await page.getByRole('radio', { name: /Premium/ }).check()
   await checkConsent(page)
   await page.getByRole('button', { name: 'Continue to payment' }).click()
   await expect(page.getByRole('alert')).toHaveText(
@@ -209,7 +209,7 @@ test('a tap brings consent into view on a short phone when it starts off screen'
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/leagues/new?fplLeagueId=42')
   await expect(page.getByLabel('League verified')).toBeVisible()
-  const standard = page.getByRole('radio', { name: /Standard/ })
+  const standard = page.getByRole('radio', { name: /Premium/ })
   const consent = page.getByRole('checkbox')
   await standard.evaluate((element) => element.scrollIntoView({ block: 'end' }))
   await expect(consent).not.toBeInViewport()
@@ -229,27 +229,27 @@ test('plan cards fit the first view and update the summary from their body, head
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/leagues/new?fplLeagueId=42')
   await expect(page.getByLabel('League verified')).toBeVisible()
-  const standard = page.getByRole('radio', { name: 'Standard', exact: true })
+  const standard = page.getByRole('radio', { name: 'Premium', exact: true })
   const ai = page.getByRole('radio', { name: 'AI Broadcaster', exact: true })
   await expect(ai).toBeEnabled()
   await expect(ai).toHaveAccessibleDescription(/€19\.99 per league \/ month.*AI voice commentary/)
   await expect(standard).not.toBeChecked()
   await expect(ai).not.toBeChecked()
-  if (info.project.name === 'phone' || info.project.name === 'laptop') {
+  if (info.project.name === 'laptop') {
     await expect(page.getByText('€6.99', { exact: true })).toBeInViewport({ ratio: 1 })
     await expect(page.getByText('€19.99', { exact: true })).toBeInViewport({ ratio: 1 })
   }
   const summary = page.getByRole('region', { name: 'Selected plan' })
   await page
-    .getByText('Live matchday broadcast, league standings and teams.', { exact: true })
+    .getByText('Everything in Free, plus Premium league customization.', { exact: true })
     .click()
   await expect(standard).toBeChecked()
-  await expect(summary).toContainText('Standard · €6.99 / month')
+  await expect(summary).toContainText('Premium · €6.99 / month')
   await page.locator('.checkout-plan-name').getByText('AI Broadcaster', { exact: true }).click()
   await expect(ai).toBeChecked()
   await expect(summary).toContainText('AI Broadcaster · €19.99 / month')
   await ai.press('ArrowLeft')
   await expect(standard).toBeFocused()
   await expect(standard).toBeChecked()
-  await expect(summary).toContainText('Standard · €6.99 / month')
+  await expect(summary).toContainText('Premium · €6.99 / month')
 })

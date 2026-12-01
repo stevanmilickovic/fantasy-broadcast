@@ -47,3 +47,13 @@ it('handles unavailable browser storage while the direct destination remains val
   expect(() => rememberRegistrationIntent('?next=register')).not.toThrow()
   expect(registrationDestination('?next=register')).toBe('/leagues/new')
 })
+
+it.each(['FREE', 'STANDARD', 'AI_BROADCASTER'])(
+  'preserves %s through sign-in and verification',
+  (plan) => {
+    const search = `?next=register&plan=${plan}`
+    expect(registrationDestination(search)).toBe(`/leagues/new?plan=${plan}`)
+    rememberRegistrationIntent(search)
+    expect(consumeRegistrationIntent()).toBe(`/leagues/new?plan=${plan}`)
+  },
+)

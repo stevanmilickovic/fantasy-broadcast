@@ -36,12 +36,13 @@ public class PaddleCheckoutService {
 	public Checkout createCheckout(CurrentUser user, long fplLeagueId, FplLeagueType leagueType, String plan, boolean acceptedPolicies, String termsVersion) {
 		if (!acceptedPolicies || !TERMS_VERSION.equals(termsVersion))
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Accept the current Terms of Service before continuing. Reload checkout if the terms have changed.");
-		if (!properties.isConfigured()) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Paddle checkout is not configured.");
 		leagues.requireRegistrationAllowed(user);
 		if (billing.activeForOwnerSource(user.id(), fplLeagueId, leagueType.name())) throw new ResponseStatusException(HttpStatus.CONFLICT, "This league already has a subscription. Use Manage subscription instead.");
 		var preview = leagues.preview(fplLeagueId, leagueType);
 		if (preview.validationMessage() != null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, preview.validationMessage());
 		var normalizedPlan = normalizePlan(plan);
+		leagues.register(user, fplLeagueId, leagueType);
+		if (!properties.isConfigured()) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Paddle checkout is not configured. Your Free league is available from My leagues.");
 		properties.requirePlanAvailable(BillingPlan.valueOf(normalizedPlan));
 		var sourceKey = sourceKey(user.id(), fplLeagueId, leagueType);
 		var reservations = billing.jdbc().queryForList("select * from billing_checkout where source_key = ?", sourceKey);

@@ -2,6 +2,7 @@ const KEY = 'fb:registration-intent'
 const LIFETIME_MS = 30 * 60 * 1000
 const DESTINATIONS = [
   '/leagues/new',
+  '/leagues/new?plan=FREE',
   '/leagues/new?plan=STANDARD',
   '/leagues/new?plan=AI_BROADCASTER',
 ] as const
@@ -11,7 +12,7 @@ export function registrationDestination(search: string): RegistrationDestination
   const params = new URLSearchParams(search)
   if (params.get('next') !== 'register') return undefined
   const plan = params.get('plan')
-  return plan === 'STANDARD' || plan === 'AI_BROADCASTER'
+  return plan === 'FREE' || plan === 'STANDARD' || plan === 'AI_BROADCASTER'
     ? `/leagues/new?plan=${plan}`
     : '/leagues/new'
 }

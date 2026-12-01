@@ -35,21 +35,34 @@ function Pricing({ onNavigate }: { onNavigate: Navigate }) {
     <section className="public-content pricing-content">
       <h1>Choose your matchday broadcast.</h1>
       <p className="public-lead">
-        Each subscription registers one FPL league and renews monthly during the Premier League
-        season. Followers can watch its live broadcast, with up to {MAX_BROADCAST_VIEWERS}{' '}
-        simultaneous viewers per league. Each open broadcast tab or device counts as one viewer.
+        Register your own league for Free, or upgrade that registration for everyone in it. Premium
+        subscriptions renew monthly during the Premier League season. Live broadcasts support up to{' '}
+        {MAX_BROADCAST_VIEWERS} simultaneous viewers per league. Each open broadcast tab or device
+        counts as one viewer.
       </p>
       <div className="public-plans">
         <article>
-          <span>Standard</span>
+          <span>Free</span>
+          <h2>
+            {monthlyPlanPrice.FREE} <small>/ league / month</small>
+          </h2>
+          <p>Register without payment.</p>
+          <ul>
+            <li>Live broadcasts, standings and matchups</li>
+            <li>Teams and league chat</li>
+            <li>Image exports</li>
+          </ul>
+          <button onClick={() => onNavigate('/leagues/new?plan=FREE')}>Get started</button>
+        </article>
+        <article>
+          <span>Premium</span>
           <h2>
             {monthlyPlanPrice.STANDARD} <small>/ league / month</small>
           </h2>
-          <p>Live matchday coverage, billed monthly per league.</p>
+          <p>Everything in Free, plus Premium league customization.</p>
           <ul>
-            <li>Live matchday broadcast</li>
-            <li>Up to {MAX_BROADCAST_VIEWERS} simultaneous viewers</li>
-            <li>League standings and teams</li>
+            <li>All Free features</li>
+            <li>Custom team emblems</li>
           </ul>
           <button onClick={() => onNavigate('/leagues/new?plan=STANDARD')}>Get started</button>
         </article>

@@ -11,7 +11,9 @@ import { createPaddleCheckout, previewLeaguePayment } from './api'
 import { planName } from './billingFormat'
 import { monthlyPlanPrice } from './billingPlans'
 import { openPaddleCheckout } from './paddleCheckout'
-import type { BillingPlan } from './types'
+import { registerLeague } from '../leagues/api'
+import { useNotifications } from '../../shared/ui/notifications'
+import type { RegistrationPlan } from './types'
 import { usePlanAvailability } from './usePlanAvailability'
 
 function revealOnMobile(element: HTMLElement | null) {
@@ -32,17 +34,19 @@ export function LeagueCheckoutPage({
   leagueType: initialLeagueType,
   selectedPlan: initialPlan,
   onNavigate,
+  onRegistered,
 }: {
   leagueId: string
   leagueType: FplLeagueType
-  selectedPlan: BillingPlan | null
+  selectedPlan: RegistrationPlan | null
   onNavigate: Navigate
+  onRegistered?: () => void
 }) {
   const { aiBroadcasterEnabled, checkingAvailability, notice } = usePlanAvailability()
   const [leagueInputValue, setLeagueInputValue] = useState(initialLeagueId)
   const leagueId = leagueInputValue.trim()
   const [leagueType, setLeagueType] = useState(initialLeagueType)
-  const [selectedPlan, setSelectedPlan] = useState(initialPlan)
+  const [selectedPlan, setSelectedPlan] = useState<RegistrationPlan>(initialPlan ?? 'FREE')
   const [acceptedPolicies, setAcceptedPolicies] = useState(false)
   const [validation, setValidation] = useState<'league' | 'plan' | 'consent' | null>(null)
   const [paymentStatus, setPaymentStatus] = useState<'opening' | 'opened' | 'closed'>('opening')
@@ -52,6 +56,16 @@ export function LeagueCheckoutPage({
   const consentLabel = useRef<HTMLLabelElement>(null)
   const paymentButton = useRef<HTMLButtonElement>(null)
   const checkout = useMutation()
+  const { notify } = useNotifications()
+  const [registeredLeague, setRegisteredLeague] = useState<{
+    id: number
+    fplLeagueId: string
+    leagueType: FplLeagueType
+  } | null>(null)
+  const registeredLeagueId =
+    registeredLeague?.fplLeagueId === leagueId && registeredLeague.leagueType === leagueType
+      ? registeredLeague.id
+      : undefined
 
   const [lookupId, setLookupId] = useState(initialLeagueId.trim())
   useEffect(() => {
@@ -80,8 +94,10 @@ export function LeagueCheckoutPage({
       : null
   const verified = preview?.registrationEligible === true
   const selectedAvailable =
-    selectedPlan === 'STANDARD' || (selectedPlan === 'AI_BROADCASTER' && aiBroadcasterEnabled)
-  const paymentUnavailable = verified && !preview.checkoutReady
+    selectedPlan === 'FREE' ||
+    selectedPlan === 'STANDARD' ||
+    (selectedPlan === 'AI_BROADCASTER' && aiBroadcasterEnabled)
+  const paymentUnavailable = selectedPlan !== 'FREE' && verified && !preview.checkoutReady
 
   useEffect(() => {
     if (paymentStatus === 'closed' && !checkout.busy) paymentButton.current?.focus()
@@ -113,8 +129,12 @@ export function LeagueCheckoutPage({
     }
     setValidation(null)
     setPaymentStatus('opening')
-    const result = await checkout.run(async (signal) =>
-      openPaddleCheckout(
+    const result = await checkout.run(async (signal) => {
+      const league = await registerLeague(leagueId, leagueType, signal)
+      setRegisteredLeague({ id: league.id, fplLeagueId: leagueId, leagueType })
+      onRegistered?.()
+      if (selectedPlan === 'FREE') return { status: 'registered', leagueId: league.id } as const
+      return openPaddleCheckout(
         await createPaddleCheckout(
           leagueId,
           leagueType,
@@ -124,9 +144,12 @@ export function LeagueCheckoutPage({
         ),
         signal,
         () => setPaymentStatus('opened'),
-      ),
-    )
-    if (result?.data.status === 'completed') onNavigate(result.data.successPath, true)
+      )
+    })
+    if (result?.data.status === 'registered') {
+      notify('League registered successfully.', { kind: 'success' })
+      onNavigate(`/league?leagueId=${result.data.leagueId}`, true)
+    } else if (result?.data.status === 'completed') onNavigate(result.data.successPath, true)
     else if (result?.data.status === 'closed') setPaymentStatus('closed')
   }
 
@@ -200,6 +223,13 @@ export function LeagueCheckoutPage({
                   </div>
                 ) : null}
               </div>
+              {verified && preview.alreadyRegistered && (
+                <p role="status" className="billing-notice">
+                  This FPL league is already registered on Fantasy Broadcast. You can still create
+                  your own registration, with its own settings and subscription. To follow an
+                  existing registration, use Find leagues.
+                </p>
+              )}
               {leagueError && (
                 <div className="checkout-league-status" data-state="error">
                   <CircleAlert size={18} aria-hidden="true" />
@@ -230,7 +260,7 @@ export function LeagueCheckoutPage({
         >
           <legend>Choose a plan</legend>
           <div className="checkout-plan-options">
-            {(['STANDARD', 'AI_BROADCASTER'] as const).map((plan) => {
+            {(['FREE', 'STANDARD', 'AI_BROADCASTER'] as const).map((plan) => {
               const ai = plan === 'AI_BROADCASTER'
               const unavailable = ai && !aiBroadcasterEnabled
               const nameId = `checkout-plan-${plan}-name`
@@ -243,7 +273,7 @@ export function LeagueCheckoutPage({
                       {planName(plan)}
                     </strong>
                     <input
-                      ref={ai ? undefined : firstPlanInput}
+                      ref={plan === 'FREE' ? firstPlanInput : undefined}
                       type="radio"
                       name="plan"
                       value={plan}
@@ -268,10 +298,12 @@ export function LeagueCheckoutPage({
                     <span className="checkout-plan-benefit">
                       {ai ? (
                         <>
-                          Everything in Standard, plus <strong>AI voice commentary.</strong>
+                          Everything in Premium, plus <strong>AI voice commentary.</strong>
                         </>
+                      ) : plan === 'FREE' ? (
+                        'Live broadcasts, standings, teams, chat and image exports.'
                       ) : (
-                        'Live matchday broadcast, league standings and teams.'
+                        'Everything in Free, plus Premium league customization.'
                       )}
                     </span>
                   </span>
@@ -287,7 +319,7 @@ export function LeagueCheckoutPage({
             })}
           </div>
           <p>
-            Both plans include up to {MAX_BROADCAST_VIEWERS} simultaneous viewers. Each open tab or
+            All plans include up to {MAX_BROADCAST_VIEWERS} simultaneous viewers. Each open tab or
             device counts as one viewer.
           </p>
           {validation === 'plan' && (
@@ -348,7 +380,7 @@ export function LeagueCheckoutPage({
                 <span>Choose a plan</span>
               )}
             </div>
-            {selectedAvailable && (
+            {selectedAvailable && selectedPlan !== 'FREE' && (
               <p>
                 Renews monthly per league during the Premier League season. Cancel to stop the next
                 renewal. Checkout shows today’s total, the renewal amount and any tax before you
@@ -361,6 +393,15 @@ export function LeagueCheckoutPage({
               <p role="status">Payment is temporarily unavailable. Please try again later.</p>
             )}
             {checkout.error && <p role="alert">{checkout.error}</p>}
+            {registeredLeagueId && (
+              <button
+                type="button"
+                className="checkout-action"
+                onClick={() => onNavigate(`/league?leagueId=${registeredLeagueId}`)}
+              >
+                Open league
+              </button>
+            )}
             {!checkout.busy && paymentStatus === 'closed' && (
               <p role="status">Checkout closed. Your selections have been kept.</p>
             )}
@@ -373,8 +414,12 @@ export function LeagueCheckoutPage({
               {checkout.busy
                 ? paymentStatus === 'opened'
                   ? 'Payment window open'
-                  : 'Opening payment…'
-                : 'Continue to payment'}
+                  : selectedPlan === 'FREE'
+                    ? 'Registering…'
+                    : 'Opening payment…'
+                : selectedPlan === 'FREE'
+                  ? 'Register for Free'
+                  : 'Continue to payment'}
               <ChevronRight size={17} aria-hidden="true" />
             </button>
           </div>

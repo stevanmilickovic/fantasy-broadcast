@@ -23,9 +23,9 @@ test('public navigation, login and password recovery remain usable', async ({ pa
   await screenshot(page, 'welcome')
   await page.getByRole('button', { name: 'Pricing', exact: true }).click()
   await expect(page).toHaveURL('/pricing')
-  await expect(
-    page.locator('.public-plans li').filter({ hasText: 'Up to 50 simultaneous viewers' }),
-  ).toHaveCount(2)
+  await expect(page.locator('.public-lead')).toContainText(
+    'up to 50 simultaneous viewers per league',
+  )
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   await checkViewport(page)
   await screenshot(page, 'pricing')
@@ -101,13 +101,13 @@ test('registration keeps league, plans, consent, and payment in document order',
   const leagueId = page.getByRole('textbox', { name: 'FPL league ID' })
   await leagueId.fill('24024')
   await expect(page.getByLabel('League verified')).toBeVisible()
-  const standard = page.getByRole('radio', { name: /Standard/ })
+  const standard = page.getByRole('radio', { name: /Premium/ })
   const ai = page.getByRole('radio', { name: /AI Broadcaster/ })
   const consent = page.getByRole('checkbox')
   const summary = page.getByRole('region', { name: 'Selected plan' })
   const pay = page.getByRole('button', { name: 'Continue to payment' })
-  await pay.click()
-  await expect(standard).toBeFocused()
+  await page.getByRole('button', { name: 'Register for Free' }).click()
+  await expect(consent).toBeFocused()
   await standard.check()
   await expect(summary).toContainText('€6.99')
   await ai.check()

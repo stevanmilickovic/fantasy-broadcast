@@ -2,14 +2,16 @@ import type { Navigate } from '../../app/useBrowserNavigation'
 import { useQuery } from '../../shared/api/useQuery'
 import { loadLeagueRegistrationAccess } from './api'
 import { LeagueCheckoutPage } from '../billing/LeagueCheckoutPage'
-import { readBillingPlan } from '../billing/billingPlans'
+import { readRegistrationPlan } from '../billing/billingPlans'
 
 export function LeagueRegistrationPage({
   navigate,
   search,
+  onRegistered,
 }: {
   navigate: Navigate
   search: string
+  onRegistered?: () => void
 }) {
   const access = useQuery('registration-access', loadLeagueRegistrationAccess)
   const parameters = new URLSearchParams(search)
@@ -19,8 +21,9 @@ export function LeagueRegistrationPage({
         key={search}
         leagueId={parameters.get('fplLeagueId') ?? ''}
         leagueType={parameters.get('leagueType') === 'CLASSIC' ? 'CLASSIC' : 'DRAFT'}
-        selectedPlan={readBillingPlan(parameters.get('plan'))}
+        selectedPlan={readRegistrationPlan(parameters.get('plan'))}
         onNavigate={navigate}
+        onRegistered={onRegistered}
       />
     )
   }

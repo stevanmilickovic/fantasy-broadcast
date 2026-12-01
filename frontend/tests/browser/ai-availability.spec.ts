@@ -10,7 +10,7 @@ test('disabled AI leaves Standard available on pricing, checkout and subscriptio
   await page.route(plansUrl, (route) => route.fulfill({ json: { aiBroadcasterEnabled: false } }))
   await page.goto('/pricing')
   await expect(page.getByRole('status')).toHaveCount(0)
-  await expect(page.locator('.public-plans article')).toHaveCount(2)
+  await expect(page.locator('.public-plans article')).toHaveCount(3)
   await expect(page.locator('.public-plans')).toContainText('€6.99')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await page.screenshot({ path: info.outputPath('standard-only-pricing.png'), fullPage: true })
@@ -19,10 +19,10 @@ test('disabled AI leaves Standard available on pricing, checkout and subscriptio
   const ai = page.getByRole('radio', { name: 'AI Broadcaster' })
   await expect(ai).toBeDisabled()
   await expect(ai).toHaveAccessibleDescription(/Currently unavailable/)
-  await page.getByRole('radio', { name: /Standard/ }).check()
+  await page.getByRole('radio', { name: /Premium/ }).check()
   await page.getByRole('checkbox').check()
   await expect(page.getByRole('button', { name: 'Continue to payment' })).toBeEnabled()
-  await expect(page.getByRole('radio')).toHaveCount(2)
+  await expect(page.getByRole('radio')).toHaveCount(3)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await page.screenshot({ path: info.outputPath('standard-only-checkout.png'), fullPage: true })
 
@@ -59,14 +59,14 @@ test('disabled AI leaves Standard available on pricing, checkout and subscriptio
 test('availability errors keep AI disabled without blocking Standard', async ({ page }) => {
   await mockApp(page)
   await page.route(plansUrl, (route) => route.fulfill({ status: 503, json: {} }))
-  await page.goto('/leagues/checkout?fplLeagueId=42')
+  await page.goto('/leagues/checkout?fplLeagueId=42&plan=STANDARD')
   await expect(page.getByRole('group', { name: 'Choose a plan' })).toContainText(
-    'AI plan availability could not be checked. Standard remains available.',
+    'AI plan availability could not be checked. Free and Premium remain available.',
   )
   const ai = page.getByRole('radio', { name: 'AI Broadcaster' })
   await expect(ai).toBeDisabled()
   await expect(ai).toHaveAccessibleDescription(/availability could not be checked/)
-  await page.getByRole('radio', { name: /Standard/ }).check()
+  await page.getByRole('radio', { name: /Premium/ }).check()
   await page.getByRole('checkbox').check()
   await expect(page.getByRole('button', { name: 'Continue to payment' })).toBeEnabled()
 })

@@ -1,7 +1,8 @@
 # Release 1.6.0 plan: freemium leagues and league competitions
 
-Status: migration product decisions confirmed; development steps 2 and 3 (entitlements,
-Free availability and independent registrations) implemented and locally verified. Remaining features are
+Status: migration product decisions confirmed; development steps 2–4 (entitlements,
+Free availability, independent registrations and Free registration/Premium upgrades)
+implemented and locally verified. Remaining features are
 planned. Includes the agreed AdSense, season reset, penalties, modular cups, manual
 trophies and Free export scope.
 
@@ -67,7 +68,7 @@ requests and payment retries; direct them to their existing registration instead
 ## Architecture inspected and reusable components
 
 The inspection notes below describe the planning baseline. For completed changes
-and verification, see steps 2 and 3 of the development plan.
+and verification, see steps 2–4 of the development plan.
 
 - Backend: Spring Boot, JDBC/MySQL, Liquibase and existing controller/service
   boundaries. Frontend: React/TypeScript/Vite, feature-local APIs, query/mutation

@@ -101,7 +101,11 @@ export function CustomerDashboard({
       )}
       {(pathname === '/leagues/new' ||
         (pathname === '/leagues/checkout' && !confirmingPayment)) && (
-        <LeagueRegistrationPage search={search} navigate={onNavigate} />
+        <LeagueRegistrationPage
+          search={search}
+          navigate={onNavigate}
+          onRegistered={query.refresh}
+        />
       )}
       {pathname === '/leagues/find' && (
         <LeagueDiscoveryPage

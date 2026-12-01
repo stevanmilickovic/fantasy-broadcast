@@ -57,6 +57,14 @@ user or league changes, isolating event IDs, queued snapshots, timers, audio and
 | `shared/fpl`              | Shared FPL contracts, shirt loading and club matching                                       |
 | `shared/ui`               | Public header, legal footer, shared layout/branding/player styles                           |
 
+Registration offers Free first, Premium second (the compatible `STANDARD` billing code),
+and the existing AI Broadcaster option. Free completes the existing league-registration
+API without payment. Premium first creates/reuses that Free registration, refreshes the
+league list, and then starts Paddle checkout; failure or dismissal retains an Open league
+action. League management provides the Premium upgrade entry point. The preview's
+`alreadyRegistered` flag is a nonblocking warning and contains no other owner's details.
+Free plan intent uses the same validated authentication-intent flow as paid plans.
+
 API functions and response types live beside their feature. Shared FPL types remain
 in `shared/fpl/types.ts`. Customer league presentation uses `leagueData.ts` to normalize
 Classic data and derive league views. Administrative discovery retains its own operator

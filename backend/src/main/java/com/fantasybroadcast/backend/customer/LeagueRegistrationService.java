@@ -39,7 +39,6 @@ public class LeagueRegistrationService {
 	@Transactional
 	public RegisteredLeague register(CurrentUser user, long fplLeagueId, FplLeagueType leagueType) {
 		requireRegistrationAllowed(user);
-		if (!user.admin()) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Use paid checkout to register a league.");
 		return registerLeague(user, fplLeagueId, leagueType);
 	}
 
@@ -47,6 +46,13 @@ public class LeagueRegistrationService {
 		if (!securityProperties.canRegisterLeague(user)) {
 			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "League registration is closed for this test.");
 		}
+	}
+
+	public boolean hasOtherRegistration(long ownerId, long fplLeagueId, FplLeagueType leagueType) {
+		return jdbcTemplate.queryForObject("""
+				select count(*) from league where fpl_league_id = ? and league_type = ?
+				and (owner_user_id is null or owner_user_id <> ?)
+				""", Integer.class, fplLeagueId, leagueType.name(), ownerId) > 0;
 	}
 
 	private RegisteredLeague registerLeague(CurrentUser user, long fplLeagueId, FplLeagueType leagueType) {

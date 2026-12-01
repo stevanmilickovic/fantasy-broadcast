@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { createPaddleCheckout, previewLeaguePayment, loadPlanAvailability } from './api'
+import { registerLeague } from '../leagues/api'
 import { LeagueCheckoutPage } from './LeagueCheckoutPage'
 import { openPaddleCheckout } from './paddleCheckout'
 
@@ -9,9 +10,21 @@ vi.mock('./api', () => ({
   createPaddleCheckout: vi.fn(),
   loadPlanAvailability: vi.fn(),
 }))
+vi.mock('../leagues/api', () => ({ registerLeague: vi.fn() }))
 vi.mock('./paddleCheckout', () => ({ openPaddleCheckout: vi.fn() }))
 beforeEach(() => {
   vi.clearAllMocks()
+  vi.mocked(registerLeague).mockResolvedValue({
+    id: 9,
+    fplLeagueId: 42,
+    leagueType: 'DRAFT',
+    scoringType: 'H2H',
+    displayName: 'Test league',
+    serviceEnabled: true,
+    aiNarrationEnabled: false,
+    voiceNarrationEnabled: false,
+    ownerUserId: 1,
+  })
   vi.mocked(openPaddleCheckout).mockResolvedValue({ status: 'closed' })
 })
 
@@ -130,4 +143,65 @@ it('offers Standard only when AI is disabled', async () => {
       expect.any(AbortSignal),
     ),
   )
+})
+
+it('registers Free despite unavailable billing and an existing source registration', async () => {
+  vi.mocked(loadPlanAvailability).mockRejectedValue(new Error('Unavailable'))
+  vi.mocked(previewLeaguePayment).mockResolvedValue({
+    displayName: 'Free league',
+    managerCount: 8,
+    registrationEligible: true,
+    validationMessage: null,
+    checkoutReady: false,
+    alreadyRegistered: true,
+  })
+  const navigate = vi.fn()
+  const registered = vi.fn()
+  render(
+    <LeagueCheckoutPage
+      leagueId="42"
+      leagueType="DRAFT"
+      selectedPlan="FREE"
+      onNavigate={navigate}
+      onRegistered={registered}
+    />,
+  )
+  await screen.findByText('Free league')
+  expect(screen.getByText(/You can still create your own registration/)).toBeTruthy()
+  fireEvent.click(screen.getByRole('checkbox'))
+  fireEvent.click(screen.getByRole('button', { name: 'Register for Free' }))
+  await waitFor(() => expect(navigate).toHaveBeenCalledWith('/league?leagueId=9', true))
+  expect(registered).toHaveBeenCalledOnce()
+  expect(registerLeague).toHaveBeenCalledWith('42', 'DRAFT', expect.any(AbortSignal))
+  expect(createPaddleCheckout).not.toHaveBeenCalled()
+  expect(openPaddleCheckout).not.toHaveBeenCalled()
+})
+
+it('keeps the Free registration accessible when Premium payment fails', async () => {
+  vi.mocked(loadPlanAvailability).mockResolvedValue({ aiBroadcasterEnabled: true })
+  vi.mocked(previewLeaguePayment).mockResolvedValue({
+    displayName: 'Upgrade league',
+    managerCount: 8,
+    registrationEligible: true,
+    validationMessage: null,
+    checkoutReady: true,
+  })
+  vi.mocked(createPaddleCheckout).mockRejectedValue(new Error('Payment failed'))
+  const navigate = vi.fn()
+  render(
+    <LeagueCheckoutPage
+      leagueId="42"
+      leagueType="DRAFT"
+      selectedPlan="STANDARD"
+      onNavigate={navigate}
+    />,
+  )
+  await screen.findByText('Upgrade league')
+  fireEvent.click(screen.getByRole('checkbox'))
+  fireEvent.click(screen.getByRole('button', { name: 'Continue to payment' }))
+  await screen.findByText('Payment failed')
+  expect(registerLeague).toHaveBeenCalledOnce()
+  expect(navigate).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: 'Open league' }))
+  expect(navigate).toHaveBeenCalledWith('/league?leagueId=9')
 })

@@ -39,10 +39,10 @@ export function resolveRoute(pathname: string, search: string, user: AuthUser | 
   )
     return { page: 'redirect', to: `/leagues/find${search}` }
   if (!user) {
-    if (pathname === '/leagues/new') {
+    if (pathname === '/leagues/new' || pathname === '/leagues/checkout') {
       const params = new URLSearchParams(search)
       const next = new URLSearchParams({ next: 'register' })
-      if (params.get('plan') === 'STANDARD' || params.get('plan') === 'AI_BROADCASTER')
+      if (['FREE', 'STANDARD', 'AI_BROADCASTER'].includes(params.get('plan') ?? ''))
         next.set('plan', params.get('plan') ?? '')
       return { page: 'redirect', to: `/register?${next}` }
     }

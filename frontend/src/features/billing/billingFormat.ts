@@ -1,7 +1,7 @@
-import type { BillingPlan } from './types'
+import type { RegistrationPlan } from './types'
 
-export const planName = (plan: BillingPlan | null) =>
-  plan === 'AI_BROADCASTER' ? 'AI Broadcaster' : 'Standard'
+export const planName = (plan: RegistrationPlan | null) =>
+  plan === 'AI_BROADCASTER' ? 'AI Broadcaster' : plan === 'FREE' ? 'Free' : 'Premium'
 export const billingDate = (value: string | null) =>
   value ? new Date(value).toLocaleDateString(undefined, { dateStyle: 'medium' }) : 'Unavailable'
 

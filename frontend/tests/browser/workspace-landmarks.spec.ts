@@ -33,7 +33,7 @@ test('workspace landmarks distinguish collection discovery registration checkout
   await page.getByRole('textbox', { name: 'FPL league ID' }).fill('42')
   await page.screenshot({ path: test.info().outputPath('03-register.png'), fullPage: true })
   await expect(page.getByLabel('League verified')).toBeVisible()
-  await expect(page.getByRole('radio', { name: /Standard/ })).toBeVisible()
+  await expect(page.getByRole('radio', { name: /Premium/ })).toBeVisible()
   await page.screenshot({ path: test.info().outputPath('04-checkout.png'), fullPage: true })
   await page.getByLabel('Account menu').click()
   await page.getByRole('button', { name: 'Account settings', exact: true }).click()

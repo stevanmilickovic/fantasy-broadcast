@@ -166,12 +166,56 @@ class LeaguePrivacyTests {
 		assertThat(jdbc.queryForObject("select count(*) from league_registration where league_id = ? and user_id = ?", Integer.class, second.id(), owner.id())).isZero();
 	}
 
-	@Test void concurrentPurchaseRetriesConvergeOnOneOwnedRegistration() throws Exception {
+	@Test void freeRegistrationNeedsNoPaymentAndPreservesOwnedRegistrationAndPrivacy() throws Exception {
+		var source = new tools.jackson.databind.ObjectMapper().readTree("{\"league\":{\"name\":\"Free league\",\"scoring\":\"h\"},\"league_entries\":[{},{}]}");
+		when(fpl.getLeagueDetails(300)).thenReturn(source);
+		var first = leagues.register(owner, 300, FplLeagueType.DRAFT);
+		assertThat(first.privateLeague()).isTrue();
+		assertThat(first.serviceEnabled()).isTrue();
+		assertThat(first.entitlements().premium()).isFalse();
+		assertThat(leagues.register(owner, 300, FplLeagueType.DRAFT).id()).isEqualTo(first.id());
+		assertThat(leagues.hasOtherRegistration(owner.id(), 300, FplLeagueType.DRAFT)).isFalse();
+		assertThat(leagues.hasOtherRegistration(follower.id(), 300, FplLeagueType.DRAFT)).isTrue();
+		var second = leagues.register(follower, 300, FplLeagueType.DRAFT);
+		assertThat(second.id()).isNotEqualTo(first.id());
+		assertThat(leagues.hasOtherRegistration(owner.id(), 300, FplLeagueType.DRAFT)).isTrue();
+		assertThat(leagues.registerPurchase(owner.id(), 300, FplLeagueType.DRAFT).id()).isEqualTo(first.id());
+	}
+
+	@Test void unavailablePremiumCheckoutLeavesAUsableFreeRegistration() throws Exception {
+		when(fpl.getLeagueDetails(300)).thenReturn(new tools.jackson.databind.ObjectMapper().readTree("{\"league\":{\"name\":\"Free fallback\",\"scoring\":\"h\"},\"league_entries\":[{},{}]}"));
+		var billing = org.mockito.Mockito.mock(com.fantasybroadcast.backend.payment.BillingRepository.class);
+		var checkout = new com.fantasybroadcast.backend.payment.PaddleCheckoutService(
+				new com.fantasybroadcast.backend.payment.PaddleProperties(), leagues, billing,
+				org.mockito.Mockito.mock(com.fantasybroadcast.backend.payment.PaddleClient.class),
+				org.mockito.Mockito.mock(com.fantasybroadcast.backend.payment.BillingOperations.class));
+		assertThatThrownBy(() -> checkout.createCheckout(owner, 300, FplLeagueType.DRAFT, "STANDARD", true,
+				com.fantasybroadcast.backend.payment.PaddleCheckoutService.TERMS_VERSION)).hasMessageContaining("checkout is not configured");
+		var free = leagues.forUser(owner).stream().filter(league -> league.fplLeagueId() == 300).findFirst().orElseThrow();
+		assertThat(free.privateLeague()).isTrue();
+		assertThat(free.serviceEnabled()).isTrue();
+		assertThat(free.entitlements().premium()).isFalse();
+	}
+
+	@Test void freeRegistrationPreservesManagerLimitsAndMockLeagueRejection() throws Exception {
+		var json = new tools.jackson.databind.ObjectMapper();
+		var oversized = json.createObjectNode();
+		oversized.putObject("league").put("name", "Oversized").put("scoring", "h");
+		var entries = oversized.putArray("league_entries");
+		for (int i = 0; i < 51; i++) entries.addObject();
+		when(fpl.getLeagueDetails(300)).thenReturn(oversized);
+		assertThatThrownBy(() -> leagues.register(owner, 300, FplLeagueType.DRAFT)).hasMessageContaining("maximum is 50");
+		when(fpl.getLeagueDetails(300)).thenReturn(json.readTree("{\"league\":{\"name\":\"Mock\",\"scoring\":\"m\"},\"league_entries\":[{},{}]}"));
+		assertThatThrownBy(() -> leagues.register(owner, 300, FplLeagueType.DRAFT)).hasMessageContaining("Mock leagues cannot be registered");
+		assertThat(jdbc.queryForObject("select count(*) from league where fpl_league_id=300", Integer.class)).isZero();
+	}
+
+	@Test void concurrentFreeRegistrationAndPurchaseConvergeOnOneOwnedRegistration() throws Exception {
 		var source = new tools.jackson.databind.ObjectMapper().readTree("{\"league\":{\"name\":\"Concurrent\",\"scoring\":\"h\"},\"league_entries\":[{},{}]}");
 		when(fpl.getLeagueDetails(300)).thenReturn(source);
 		var transactions = new org.springframework.transaction.support.TransactionTemplate(new org.springframework.jdbc.support.JdbcTransactionManager(jdbc.getDataSource()));
 		try (var workers = java.util.concurrent.Executors.newFixedThreadPool(2)) {
-			var first = workers.submit(() -> transactions.execute(status -> leagues.registerPurchase(owner.id(), 300, FplLeagueType.DRAFT)));
+			var first = workers.submit(() -> transactions.execute(status -> leagues.register(owner, 300, FplLeagueType.DRAFT)));
 			var second = workers.submit(() -> transactions.execute(status -> leagues.registerPurchase(owner.id(), 300, FplLeagueType.DRAFT)));
 			assertThat(first.get(10, java.util.concurrent.TimeUnit.SECONDS).id()).isEqualTo(second.get(10, java.util.concurrent.TimeUnit.SECONDS).id());
 			assertThat(jdbc.queryForObject("select count(*) from league where owner_user_id = 1 and fpl_league_id = 300", Integer.class)).isEqualTo(1);

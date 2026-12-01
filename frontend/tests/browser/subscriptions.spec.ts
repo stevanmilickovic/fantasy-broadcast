@@ -61,7 +61,7 @@ test('account subscriptions opens from both entry points and lets owners manage 
   await page.getByRole('button', { name: 'Subscriptions', exact: true }).click()
   await expect(page).toHaveURL('/account/subscriptions')
   const sundayCard = page.getByRole('link', { name: /Sunday League Elite/ })
-  await expect(sundayCard).toContainText('Standard')
+  await expect(sundayCard).toContainText('Premium')
   await expect(page.getByRole('link', { name: new RegExp(classicName) })).toContainText('Canceled')
   expect(openedLeagues).toEqual([])
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
@@ -90,7 +90,9 @@ test('account subscriptions opens from both entry points and lets owners manage 
 
   await page.getByRole('link', { name: new RegExp(classicName) }).click()
   await page.getByRole('button', { name: 'Subscribe again' }).click()
-  await expect(page).toHaveURL('/leagues/checkout?fplLeagueId=1234&leagueType=CLASSIC')
+  await expect(page).toHaveURL(
+    '/leagues/checkout?fplLeagueId=1234&leagueType=CLASSIC&plan=STANDARD',
+  )
   expect(errors).toEqual([])
   expect(unexpectedRequests).toEqual([])
 })
@@ -163,7 +165,7 @@ test('owners can review upgrades, schedule downgrades and undo cancellation', as
   expect(changes).toBe(0)
   await page.getByRole('button', { name: 'Confirm plan change' }).click()
   await expect(page.getByRole('heading', { name: 'AI Broadcaster', exact: true })).toBeVisible()
-  await page.getByRole('button', { name: 'Downgrade to Standard' }).click()
+  await page.getByRole('button', { name: 'Downgrade to Premium' }).click()
   await page.getByRole('button', { name: 'Confirm plan change' }).click()
   await expect(page.getByText(/AI remains available until then/)).toBeVisible()
   await page.getByRole('button', { name: 'Keep AI Broadcaster' }).click()

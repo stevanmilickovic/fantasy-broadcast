@@ -28,16 +28,19 @@ test('paid registration waits for confirmation and opens the purchased league', 
   let confirmed = false
   await page.route('**/api/customer/leagues', (route) =>
     route.fulfill({
-      json: confirmed
-        ? leagues
-        : leagues.map((league) => ({
-            ...league,
-            entitlements: { premium: false, aiNarration: false, voiceNarration: false },
-          })),
+      json:
+        route.request().method() === 'POST'
+          ? leagues[0]
+          : confirmed
+            ? leagues
+            : leagues.map((league) => ({
+                ...league,
+                entitlements: { premium: false, aiNarration: false, voiceNarration: false },
+              })),
     }),
   )
   await page.goto(`/leagues/checkout?fplLeagueId=${leagues[0].fplLeagueId}&leagueType=DRAFT`)
-  await page.getByRole('radio', { name: /Standard/ }).check()
+  await page.getByRole('radio', { name: /Premium/ }).check()
   await page.getByRole('checkbox').check()
   await page.getByRole('button', { name: 'Continue to payment' }).click()
   const successPath = `/leagues/checkout?fplLeagueId=${leagues[0].fplLeagueId}&leagueType=DRAFT&payment=completed`
