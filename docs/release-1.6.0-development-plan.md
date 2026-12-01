@@ -1,7 +1,7 @@
 # Release 1.6.0 development plan
 
-Status: step 1 product decisions confirmed; step 2 implemented and locally verified.
-Steps 3–12 remain planned; version 1.6.0 has not been released.
+Status: step 1 product decisions confirmed; steps 2 and 3 implemented and locally verified.
+Steps 4–12 remain planned; version 1.6.0 has not been released.
 
 Based on the [release requirements](release-1.6.0-plan.md). Outstanding product
 choices below remain decisions to resolve before their dependent implementation.
@@ -57,13 +57,33 @@ Premium emblem enforcement and the customer-facing rename remain in later steps.
 
 ## 3. Support independently owned registrations of the same FPL league
 
-Replace source-only uniqueness with owner-scoped uniqueness, preserving existing
-local league IDs and relationships. Update registration lookups, checkout recovery,
-webhook processing, discovery, and broadcast lookup to identify the correct local
-registration.
+Completed:
 
-Verify that two owners can register the same source league without sharing billing
-or private data, while concurrent requests from one owner cannot create duplicates.
+- Replaced source-only uniqueness with owner-scoped registration uniqueness, preserving
+  existing local IDs, owners and relationships. A generated owner key normalizes null
+  owners to keep legacy ownerless and mock registrations unique without assigning them
+  to a customer. Added a nonunique source index.
+- Registration and purchase fulfillment now resolve the purchaser's own registration.
+  Owner-row locking and the database constraint make same-owner concurrent requests
+  converge on one registration; another owner's registration never blocks creation.
+- Scoped active-subscription checks, checkout reservations and billing operation scopes
+  by owner plus source/type. Migrated existing reservations and operation scopes without
+  modifying signed checkout metadata, provider IDs or pending-operation status.
+- Updated checkout recovery and payment fulfillment to use the owner-scoped identity.
+  Verified purchase metadata cannot attach to another registration's subscription.
+- Confirmed discovery, following, billing, privacy and broadcasts use local registration
+  IDs. Discovery and My leagues now display registration numbers to distinguish matching
+  source IDs/names without revealing private owner details.
+
+Verification: 201 backend tests; frontend `npm run check` including 110 tests and a
+production build; 42 browser checks for discovery, registration selection and checkout
+across the six configured viewport sizes. Isolated MySQL 8.4 checks covered fresh and
+upgraded schemas, retained league/subscription/membership IDs, null-owner/mock uniqueness,
+same-owner and different-owner concurrency, Draft/Classic separation, and recovery of a
+legacy uncertain checkout with its original signed metadata.
+
+No production migration or live Paddle operation was performed. Free registration,
+plan selection and the nonblocking already-registered warning remain in step 4.
 
 ## 4. Enable Free registration and Premium upgrades
 

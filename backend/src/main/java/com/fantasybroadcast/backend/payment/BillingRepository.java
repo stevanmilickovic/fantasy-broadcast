@@ -63,8 +63,8 @@ public class BillingRepository {
 		return jdbc.query("select s.*, l.owner_user_id from subscription s join league l on l.id = s.league_id order by s.id", this::map);
 	}
 
-	public boolean activeForSource(long sourceId, String type) {
-		return jdbc.queryForObject("select count(*) from subscription s join league l on l.id = s.league_id where l.fpl_league_id = ? and l.league_type = ? and s.status <> 'canceled'", Integer.class, sourceId, type) > 0;
+	public boolean activeForOwnerSource(long ownerId, long sourceId, String type) {
+		return jdbc.queryForObject("select count(*) from subscription s join league l on l.id = s.league_id where l.owner_user_id = ? and l.fpl_league_id = ? and l.league_type = ? and s.status <> 'canceled'", Integer.class, ownerId, sourceId, type) > 0;
 	}
 
 	public void saveSubscription(long leagueId, JsonNode data, BillingPlan plan) {

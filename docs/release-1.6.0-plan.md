@@ -1,7 +1,7 @@
 # Release 1.6.0 plan: freemium leagues and league competitions
 
-Status: migration product decisions confirmed; development step 2 (entitlements
-and Free availability) implemented and locally verified. Remaining features are
+Status: migration product decisions confirmed; development steps 2 and 3 (entitlements,
+Free availability and independent registrations) implemented and locally verified. Remaining features are
 planned. Includes the agreed AdSense, season reset, penalties, modular cups, manual
 trophies and Free export scope.
 
@@ -67,7 +67,7 @@ requests and payment retries; direct them to their existing registration instead
 ## Architecture inspected and reusable components
 
 The inspection notes below describe the planning baseline. For completed changes
-and verification, see step 2 of the development plan.
+and verification, see steps 2 and 3 of the development plan.
 
 - Backend: Spring Boot, JDBC/MySQL, Liquibase and existing controller/service
   boundaries. Frontend: React/TypeScript/Vite, feature-local APIs, query/mutation
@@ -345,7 +345,7 @@ This plan follows source inspection of registration, subscriptions, live project
 emblems, chat, schema migrations and frontend workflows. Production records, live
 Paddle settings and AdSense account/site readiness were not verified.
 The original planning inspection did not run runtime tests or change external
-accounts. Step 2 implementation verification is recorded in the development plan;
+accounts. Implementation verification is recorded in the development plan;
 production records and live Paddle settings remain unverified.
 No new framework, generalized entitlement database engine, cross-season identity
 system, persistent trophy cabinet or AI image generation is planned. The requested

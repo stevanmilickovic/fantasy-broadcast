@@ -68,7 +68,9 @@ export function LeaguePicker({
               {league.ownerUserId === user.id && <OwnerBadge />}
             </span>
             <strong>{league.displayName}</strong>
-            <small>FPL league #{league.fplLeagueId}</small>
+            <small>
+              Registration #{league.id} · FPL league #{league.fplLeagueId}
+            </small>
             <span className="league-card-open">
               Open league <ArrowRight size={19} />
             </span>

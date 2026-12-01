@@ -1,0 +1,30 @@
+databaseChangeLog:
+  - changeSet:
+      id: 021-owner-scoped-league-registrations
+      author: codex
+      comments: Preserve local IDs and ownerless legacy leagues; normalize null owners to preserve uniqueness for legacy and mock registrations.
+      changes:
+        - sql:
+            sql: ALTER TABLE league ADD COLUMN registration_owner_key BIGINT GENERATED ALWAYS AS (COALESCE(owner_user_id, 0)) STORED;
+        - addUniqueConstraint:
+            tableName: league
+            columnNames: registration_owner_key, fpl_league_id, league_type
+            constraintName: uq_league_owner_source
+        - dropUniqueConstraint:
+            tableName: league
+            constraintName: uq_league_fpl_id_type
+        - createIndex:
+            tableName: league
+            indexName: ix_league_source
+            columns:
+              - column:
+                  name: fpl_league_id
+              - column:
+                  name: league_type
+        - sql:
+            sql: |
+              UPDATE billing_checkout SET source_key = CONCAT(user_id, ':', source_key);
+              UPDATE billing_operation
+              SET scope = CONCAT('checkout:', actor_id, ':', SUBSTRING(scope, 10)),
+                  active_scope = CASE WHEN active_scope IS NULL THEN NULL ELSE CONCAT('checkout:', actor_id, ':', SUBSTRING(active_scope, 10)) END
+              WHERE scope LIKE 'checkout:%';

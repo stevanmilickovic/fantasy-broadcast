@@ -36,6 +36,7 @@ public class LeagueRegistrationService {
 		this.entitlements = entitlements;
 	}
 
+	@Transactional
 	public RegisteredLeague register(CurrentUser user, long fplLeagueId, FplLeagueType leagueType) {
 		requireRegistrationAllowed(user);
 		if (!user.admin()) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Use paid checkout to register a league.");
@@ -48,15 +49,11 @@ public class LeagueRegistrationService {
 		}
 	}
 
-	public void requirePurchasingOwner(CurrentUser user, long fplLeagueId, FplLeagueType leagueType) {
-		var league = findLeague(fplLeagueId, leagueType);
-		if (league != null && league.ownerUserId() != user.id())
-			throw new ResponseStatusException(HttpStatus.CONFLICT, "This league already has a purchasing owner. Follow the registered league instead, or contact support.");
-	}
-
 	private RegisteredLeague registerLeague(CurrentUser user, long fplLeagueId, FplLeagueType leagueType) {
 		if (fplLeagueId <= 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "League ID must be positive.");
-		var league = findLeague(fplLeagueId, leagueType);
+		// Serialize creation for an owner, including checkout retries for the same source.
+		jdbcTemplate.queryForObject("select id from app_user where id = ? for update", Long.class, user.id());
+		var league = findOwnedLeague(user.id(), fplLeagueId, leagueType);
 		if (league == null) {
 			var sourceLeague = resolveLeague(fplLeagueId, leagueType);
 			validateTrackedPlayerCount(sourceLeague);
@@ -65,9 +62,9 @@ public class LeagueRegistrationService {
 						fplLeagueId, sourceLeague.displayName(), user.id(), leagueType.name(), sourceLeague.scoringType().name());
 			}
 			catch (DuplicateKeyException exception) {
-				// Another registration may have created the same source league while we were validating it.
+				// A concurrent request may have created this owner's registration.
 			}
-			league = findLeague(fplLeagueId, leagueType);
+			league = findOwnedLeague(user.id(), fplLeagueId, leagueType);
 			if (league == null) throw new ResponseStatusException(HttpStatus.CONFLICT, "This league could not be registered. Please try again.");
 		}
 		jdbcTemplate.update("insert ignore into league_registration (user_id, league_id) values (?, ?)", user.id(), league.id());
@@ -183,15 +180,11 @@ public class LeagueRegistrationService {
 
 	@Transactional
 	public RegisteredLeague registerPurchase(long userId, long fplLeagueId, FplLeagueType leagueType) {
-		var existing = findLeague(fplLeagueId, leagueType);
-		if (existing != null && existing.ownerUserId() != userId)
-			throw new ResponseStatusException(HttpStatus.CONFLICT, "This league already belongs to another purchaser. Contact support.");
-		var users = jdbcTemplate.query("select id, email, display_name, role from app_user where id = ?", (resultSet, rowNumber) ->
+		var users = jdbcTemplate.query("select id, email, display_name, role from app_user where id = ? for update", (resultSet, rowNumber) ->
 				new CurrentUser(resultSet.getLong("id"), resultSet.getString("email"), resultSet.getString("display_name"), UserRole.valueOf(resultSet.getString("role"))), userId);
 		if (users.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "The purchasing user was not found.");
 		// A verified paid purchase must still be fulfilled if registration closed after checkout.
-		registerLeague(users.getFirst(), fplLeagueId, leagueType);
-		return findLeague(fplLeagueId, leagueType);
+		return registerLeague(users.getFirst(), fplLeagueId, leagueType);
 	}
 
 	public LeaguePreview preview(long fplLeagueId, FplLeagueType leagueType) {
@@ -260,9 +253,9 @@ public class LeagueRegistrationService {
 		};
 	}
 
-	private RegisteredLeague findLeague(long fplLeagueId, FplLeagueType leagueType) {
-		var leagues = jdbcTemplate.query("select " + LEAGUE_COLUMNS + " from league where fpl_league_id = ? and league_type = ?",
-				this::mapLeague, fplLeagueId, leagueType.name());
+	private RegisteredLeague findOwnedLeague(long ownerId, long fplLeagueId, FplLeagueType leagueType) {
+		var leagues = jdbcTemplate.query("select " + LEAGUE_COLUMNS + " from league where owner_user_id = ? and fpl_league_id = ? and league_type = ?",
+				this::mapLeague, ownerId, fplLeagueId, leagueType.name());
 		return leagues.isEmpty() ? null : withEntitlements(leagues).getFirst();
 	}
 

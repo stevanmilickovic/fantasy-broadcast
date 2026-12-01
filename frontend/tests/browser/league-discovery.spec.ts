@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { mockApp } from './fixtures'
+import { leagues, mockApp } from './fixtures'
 
 test('clearing a submitted search updates the URL immediately and stays empty after reload', async ({
   page,
@@ -63,4 +63,46 @@ test('a search can be cleared while its old request is in flight', async ({ page
   await expect(search).toHaveValue('')
   await page.reload()
   await expect(search).toHaveValue('')
+})
+
+test('identical source leagues remain distinct registrations when opening or following', async ({
+  page,
+}) => {
+  await mockApp(page)
+  const first = { ...leagues[0], displayName: 'Shared source', privateLeague: true }
+  const second = { ...first, id: 99, ownerUserId: 2 }
+  await page.route('**/api/customer/leagues', (route) => route.fulfill({ json: [first] }))
+  await page.route('**/api/customer/leagues/search?**', (route) =>
+    route.fulfill({ json: { items: [first, second], page: 0, size: 10, totalItems: 2 } }),
+  )
+  const followed: number[] = []
+  await page.route('**/api/customer/follow-requests', (route) =>
+    route.fulfill({ json: followed.map((leagueId) => ({ leagueId, status: 'PENDING' })) }),
+  )
+  await page.route('**/api/customer/leagues/99/follow', (route) => {
+    followed.push(99)
+    return route.fulfill({ json: { league: second, status: 'PENDING' } })
+  })
+  await page.goto('/leagues/find')
+  const firstCard = page.locator('.league-search-result').filter({ hasText: 'Registration #1 ' })
+  const secondCard = page.locator('.league-search-result').filter({ hasText: 'Registration #99' })
+  await expect(firstCard.getByRole('link', { name: 'Open league' })).toHaveAttribute(
+    'href',
+    '/league?leagueId=1',
+  )
+  await secondCard.getByRole('button', { name: 'Request to follow' }).click()
+  await expect(secondCard).toContainText('Pending approval')
+  expect(followed).toEqual([99])
+  await firstCard.getByRole('link', { name: 'Open league' }).click()
+  await expect(page).toHaveURL('/league?leagueId=1')
+  await page.route('**/api/customer/leagues', (route) => route.fulfill({ json: [first, second] }))
+  await page.goto('/leagues')
+  await expect(
+    page.locator('.league-card').filter({ hasText: 'Registration #99' }),
+  ).toHaveAttribute('href', '/league?leagueId=99')
+  await expect(
+    page.locator('.league-card').filter({ hasText: 'Registration #1 ' }),
+  ).toHaveAttribute('href', '/league?leagueId=1')
+  const fits = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
+  expect(fits).toBe(true)
 })

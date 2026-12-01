@@ -38,13 +38,12 @@ public class PaddleCheckoutService {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Accept the current Terms of Service before continuing. Reload checkout if the terms have changed.");
 		if (!properties.isConfigured()) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Paddle checkout is not configured.");
 		leagues.requireRegistrationAllowed(user);
-		leagues.requirePurchasingOwner(user, fplLeagueId, leagueType);
-		if (billing.activeForSource(fplLeagueId, leagueType.name())) throw new ResponseStatusException(HttpStatus.CONFLICT, "This league already has a subscription. Use Manage subscription instead.");
+		if (billing.activeForOwnerSource(user.id(), fplLeagueId, leagueType.name())) throw new ResponseStatusException(HttpStatus.CONFLICT, "This league already has a subscription. Use Manage subscription instead.");
 		var preview = leagues.preview(fplLeagueId, leagueType);
 		if (preview.validationMessage() != null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, preview.validationMessage());
 		var normalizedPlan = normalizePlan(plan);
 		properties.requirePlanAvailable(BillingPlan.valueOf(normalizedPlan));
-		var sourceKey = leagueType.name() + ":" + fplLeagueId;
+		var sourceKey = sourceKey(user.id(), fplLeagueId, leagueType);
 		var reservations = billing.jdbc().queryForList("select * from billing_checkout where source_key = ?", sourceKey);
 		if (!reservations.isEmpty()) {
 			var previous = reservations.getFirst();
@@ -104,6 +103,10 @@ public class PaddleCheckoutService {
 					custom.path("payment_signature").asText().getBytes(StandardCharsets.UTF_8))) return null;
 			return new Purchase(userId, leagueId, type);
 		} catch (IllegalArgumentException exception) { return null; }
+	}
+
+	static String sourceKey(long userId, long fplLeagueId, FplLeagueType leagueType) {
+		return userId + ":" + leagueType.name() + ":" + fplLeagueId;
 	}
 
 	private String normalizePlan(String plan) {

@@ -78,7 +78,7 @@ export function LeagueSearchCard({
                     <strong>{league.displayName}</strong>
                     <small>
                       {league.leagueType === 'DRAFT' ? 'Draft' : 'Classic'} ·{' '}
-                      {scoringLabel(league.scoringType)}
+                      {scoringLabel(league.scoringType)} · Registration #{league.id}
                       {league.privateLeague && ' · Private'}
                       {league.ownerUserId === user.id && <OwnerBadge />}
                     </small>

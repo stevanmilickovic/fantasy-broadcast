@@ -39,3 +39,5 @@ databaseChangeLog:
       file: db/changelog/changes/019-unique-usernames.yaml
   - include:
       file: db/changelog/changes/020-free-league-availability.yaml
+  - include:
+      file: db/changelog/changes/021-owner-scoped-league-registrations.yaml

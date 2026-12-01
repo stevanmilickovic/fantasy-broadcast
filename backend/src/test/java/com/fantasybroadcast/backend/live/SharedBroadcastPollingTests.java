@@ -150,6 +150,17 @@ class SharedBroadcastPollingTests {
 	}
 
 	@Test
+	void registrationsOfTheSameSourceHaveIndependentBroadcastSessions() {
+		service.startRealForLeague(1, 100, FplLeagueType.DRAFT, FplLeagueScoring.H2H, true, true);
+		service.startRealForLeague(2, 100, FplLeagueType.DRAFT, FplLeagueScoring.H2H, false, false);
+		service.updateLeagueEntitlement(1, false, false);
+		assertThat(updates.current(1)).isNull();
+		assertThat(updates.current(2)).isNotNull();
+		ReflectionTestUtils.invokeMethod(service, "pollLeagueSessions");
+		assertThat(service.currentState(2).sequence().currentStep()).isEqualTo(1);
+	}
+
+	@Test
 	void compositionRefreshHandlesANewGameweekWithoutInventingNegativePointChanges() {
 		start(1, FplLeagueType.DRAFT);
 		var sessions = ReflectionTestUtils.getField(service, "leagueSessions");

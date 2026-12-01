@@ -36,6 +36,7 @@ class LeaguePrivacyTests {
 		jdbc = new JdbcTemplate(source);
 		jdbc.execute("create table app_user (id bigint primary key, email varchar(320), display_name varchar(160), role varchar(20) default 'USER')");
 		jdbc.execute("create table league (id bigint auto_increment primary key, owner_user_id bigint, fpl_league_id bigint, display_name varchar(160), league_type varchar(20), scoring_type varchar(20), service_enabled boolean default true, ai_narration_enabled boolean default false, voice_narration_enabled boolean default false, created_at timestamp default current_timestamp, updated_at timestamp default current_timestamp)");
+		jdbc.execute("create unique index uq_league_owner_source on league (owner_user_id, fpl_league_id, league_type)");
 		jdbc.execute("create table league_registration (user_id bigint, league_id bigint, created_at timestamp default current_timestamp, primary key(user_id,league_id))");
 		try (var connection = source.getConnection(); var migration = new liquibase.Liquibase("db/changelog/changes/015-league-privacy.yaml", new liquibase.resource.ClassLoaderResourceAccessor(), new liquibase.database.jvm.JdbcConnection(connection))) {
 			migration.update(new liquibase.Contexts(), new liquibase.LabelExpression());
@@ -54,6 +55,7 @@ class LeaguePrivacyTests {
 		when(fpl.getLeagueDetails(300)).thenReturn(source);
 		when(fpl.getLeagueDetails(400)).thenReturn(source);
 		var admin = new CurrentUser(3, "admin@example.com", "Admin", UserRole.ADMIN);
+		jdbc.update("insert into app_user (id, email, display_name, role) values (3, 'admin@example.com', 'Admin', 'ADMIN')");
 		var adminLeague = leagues.register(admin, 300, FplLeagueType.DRAFT);
 		assertThat(adminLeague.privateLeague()).isTrue();
 		assertThat(leagues.follow(follower, adminLeague.id()).status()).isEqualTo("PENDING");
@@ -140,6 +142,40 @@ class LeaguePrivacyTests {
 		assertThat(memberships.requests(follower, null)).isEmpty();
 		assertThatThrownBy(() -> memberships.setPrivacy(owner, 2, true)).isInstanceOf(ResponseStatusException.class);
 		assertThat(leagues.accessibleLeague(owner, 1)).isNotNull();
+	}
+
+	@org.junit.jupiter.params.ParameterizedTest
+	@org.junit.jupiter.params.provider.EnumSource(FplLeagueType.class)
+	void differentOwnersCanRegisterTheSameSourceWithoutSharingMembership(FplLeagueType type) throws Exception {
+		var json = new tools.jackson.databind.ObjectMapper();
+		var source = json.readTree("{\"league\":{\"name\":\"Shared source\",\"scoring\":\"h\"},\"league_entries\":[{},{}],\"standings\":{\"results\":[{},{}]}}");
+		when(fpl.getLeagueDetails(300)).thenReturn(source);
+		when(fpl.getClassicLeagueStandings(300)).thenReturn(source);
+		var first = leagues.registerPurchase(owner.id(), 300, type);
+		var second = leagues.registerPurchase(follower.id(), 300, type);
+		assertThat(first.id()).isNotEqualTo(second.id());
+		assertThat(first.privateLeague()).isTrue();
+		assertThat(second.privateLeague()).isTrue();
+		assertThat(leagues.registerPurchase(owner.id(), 300, type).id()).isEqualTo(first.id());
+		assertThat(leagues.forUser(owner)).extracting(LeagueRegistrationService.RegisteredLeague::id).doesNotContain(second.id());
+		assertThatThrownBy(() -> leagues.accessibleLeague(owner, second.id())).isInstanceOf(ResponseStatusException.class);
+		assertThatThrownBy(() -> memberships.setPrivacy(owner, second.id(), false)).isInstanceOf(ResponseStatusException.class);
+		assertThat(leagues.follow(owner, second.id()).status()).isEqualTo("PENDING");
+		assertThat(leagues.searchRegistered("Shared source", 0, 10).items())
+				.extracting(LeagueRegistrationService.RegisteredLeague::id).containsExactlyInAnyOrder(first.id(), second.id());
+		assertThat(jdbc.queryForObject("select count(*) from league_registration where league_id = ? and user_id = ?", Integer.class, second.id(), owner.id())).isZero();
+	}
+
+	@Test void concurrentPurchaseRetriesConvergeOnOneOwnedRegistration() throws Exception {
+		var source = new tools.jackson.databind.ObjectMapper().readTree("{\"league\":{\"name\":\"Concurrent\",\"scoring\":\"h\"},\"league_entries\":[{},{}]}");
+		when(fpl.getLeagueDetails(300)).thenReturn(source);
+		var transactions = new org.springframework.transaction.support.TransactionTemplate(new org.springframework.jdbc.support.JdbcTransactionManager(jdbc.getDataSource()));
+		try (var workers = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+			var first = workers.submit(() -> transactions.execute(status -> leagues.registerPurchase(owner.id(), 300, FplLeagueType.DRAFT)));
+			var second = workers.submit(() -> transactions.execute(status -> leagues.registerPurchase(owner.id(), 300, FplLeagueType.DRAFT)));
+			assertThat(first.get(10, java.util.concurrent.TimeUnit.SECONDS).id()).isEqualTo(second.get(10, java.util.concurrent.TimeUnit.SECONDS).id());
+			assertThat(jdbc.queryForObject("select count(*) from league where owner_user_id = 1 and fpl_league_id = 300", Integer.class)).isEqualTo(1);
+		}
 	}
 
 	@Test void simultaneousFollowsAndDecisionsCannotCreateDuplicateMemberships() throws Exception {
