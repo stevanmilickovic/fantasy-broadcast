@@ -9,6 +9,7 @@ export type RegisteredLeague = {
   displayName: string
   leagueType: FplLeagueType
   scoringType: FplLeagueScoring
+  entitlements?: { premium: boolean; aiNarration: boolean; voiceNarration: boolean }
   serviceEnabled: boolean
   aiNarrationEnabled: boolean
   voiceNarrationEnabled: boolean

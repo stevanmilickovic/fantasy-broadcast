@@ -37,3 +37,5 @@ databaseChangeLog:
       file: db/changelog/changes/018-paddle-webhook-inbox.yaml
   - include:
       file: db/changelog/changes/019-unique-usernames.yaml
+  - include:
+      file: db/changelog/changes/020-free-league-availability.yaml

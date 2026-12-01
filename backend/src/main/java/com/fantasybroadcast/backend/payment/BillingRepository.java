@@ -36,6 +36,16 @@ public class BillingRepository {
 		return jdbc.query("select s.*, l.owner_user_id from subscription s join league l on l.id = s.league_id where league_id = ? order by s.id desc limit 1", this::map, leagueId).stream().findFirst().orElse(null);
 	}
 
+	public List<Subscription> forLeagues(List<Long> leagueIds) {
+		if (leagueIds.isEmpty()) return List.of();
+		var placeholders = String.join(",", java.util.Collections.nCopies(leagueIds.size(), "?"));
+		return jdbc.query("""
+				select s.*, l.owner_user_id from subscription s join league l on l.id = s.league_id
+				where s.id = (select max(previous.id) from subscription previous where previous.league_id = s.league_id)
+				and s.league_id in (%s)
+				""".formatted(placeholders), this::map, leagueIds.toArray());
+	}
+
 	public List<LeagueSubscription> forOwner(long ownerId) {
 		return jdbc.query("""
 				select s.*, l.owner_user_id, l.display_name, l.fpl_league_id, l.league_type

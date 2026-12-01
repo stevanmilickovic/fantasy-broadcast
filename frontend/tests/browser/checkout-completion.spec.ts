@@ -28,7 +28,12 @@ test('paid registration waits for confirmation and opens the purchased league', 
   let confirmed = false
   await page.route('**/api/customer/leagues', (route) =>
     route.fulfill({
-      json: confirmed ? leagues : [leagues[1]],
+      json: confirmed
+        ? leagues
+        : leagues.map((league) => ({
+            ...league,
+            entitlements: { premium: false, aiNarration: false, voiceNarration: false },
+          })),
     }),
   )
   await page.goto(`/leagues/checkout?fplLeagueId=${leagues[0].fplLeagueId}&leagueType=DRAFT`)

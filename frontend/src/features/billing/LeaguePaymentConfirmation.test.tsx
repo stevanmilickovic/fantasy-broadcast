@@ -45,7 +45,7 @@ it('stops polling after a minute and lets the subscriber check again', async () 
   expect(loadRegisteredLeagues).toHaveBeenCalledTimes(checks + 1)
 })
 
-it('opens only the active purchased league owned by this subscriber and cancels polling on unmount', async () => {
+it('opens only the confirmed Premium league owned by this subscriber and cancels polling on unmount', async () => {
   vi.useFakeTimers()
   const purchased = {
     id: 9,
@@ -54,6 +54,7 @@ it('opens only the active purchased league owned by this subscriber and cancels 
     leagueType: 'CLASSIC' as const,
     scoringType: 'TOTAL_POINTS' as const,
     serviceEnabled: true,
+    entitlements: { premium: true, aiNarration: false, voiceNarration: false },
     aiNarrationEnabled: false,
     voiceNarrationEnabled: false,
     ownerUserId: 1,
@@ -64,7 +65,7 @@ it('opens only the active purchased league owned by this subscriber and cancels 
       { ...purchased, id: 1, fplLeagueId: 99 },
       { ...purchased, id: 2, leagueType: 'DRAFT' },
       { ...purchased, id: 3, ownerUserId: 2 },
-      { ...purchased, id: 4, serviceEnabled: false },
+      { ...purchased, id: 4, entitlements: { ...purchased.entitlements, premium: false } },
     ])
   const onConfirmed = vi.fn()
   const { unmount } = render(

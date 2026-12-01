@@ -123,9 +123,8 @@ public class SubscriptionService {
 
 	public void requireBroadcastAccess(CurrentUser user, long leagueId) {
 		var league = leagues.accessibleLeague(user, leagueId);
-		var subscription = repository.forLeague(leagueId);
-		if (!league.serviceEnabled() || (subscription != null && !subscription.accessible(Instant.now())))
-			throw new ResponseStatusException(HttpStatus.PAYMENT_REQUIRED, "This league subscription is not active. Its owner can manage the subscription from the league page.");
+		if (!league.serviceEnabled())
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "This league is suspended. Contact support.");
 	}
 
 	private BillingRepository.Subscription requireOwner(CurrentUser user, long leagueId) {

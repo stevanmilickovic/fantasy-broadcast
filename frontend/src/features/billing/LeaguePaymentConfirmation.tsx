@@ -29,7 +29,7 @@ export function LeaguePaymentConfirmation({
       candidate.fplLeagueId === fplLeagueId &&
       candidate.leagueType === leagueType &&
       candidate.ownerUserId === userId &&
-      candidate.serviceEnabled,
+      candidate.entitlements?.premium,
   )
   const waiting = attempt < MAX_CHECKS - 1 && query.status !== 'error'
   useEffect(() => {

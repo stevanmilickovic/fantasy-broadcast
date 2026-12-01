@@ -85,11 +85,12 @@ public class SubscriptionSyncService {
 
 	public void applyAccess(BillingRepository.Subscription subscription) {
 		if (subscription == null) return;
-		var enabled = subscription.accessible(Instant.now());
-		var ai = enabled && subscription.effectivePlan(Instant.now()) == BillingPlan.AI_BROADCASTER;
+		var capabilities = LeagueEntitlementService.capabilities(subscription, Instant.now());
 		// Update only the latest subscription: a late event for an old purchase cannot revoke a new one.
-		if (!subscription.id().equals(repository.forLeague(subscription.leagueId()).id())) return;
-		repository.jdbc().update("update league set service_enabled = ?, ai_narration_enabled = ?, voice_narration_enabled = ? where id = ?", enabled, ai, ai, subscription.leagueId());
-		broadcasts.updateLeagueEntitlement(subscription.leagueId(), enabled, ai);
+		var latest = repository.forLeague(subscription.leagueId());
+		if (latest == null || !subscription.id().equals(latest.id())) return;
+		repository.jdbc().update("update league set ai_narration_enabled = ?, voice_narration_enabled = ? where id = ?",
+				capabilities.aiNarration(), capabilities.voiceNarration(), subscription.leagueId());
+		broadcasts.updateLeagueNarration(subscription.leagueId(), capabilities.aiNarration(), capabilities.voiceNarration());
 	}
 }

@@ -43,7 +43,7 @@ class LeaguePrivacyTests {
 		jdbc.update("insert into app_user (id, email, display_name) values (1,'owner@example.com','Owner'),(2,'follower@example.com','Follower')");
 		jdbc.update("insert into league (id, owner_user_id, fpl_league_id, display_name, league_type, scoring_type, service_enabled) values (1,1,100,'League','DRAFT','H2H',true),(2,2,200,'Other','CLASSIC','TOTAL_POINTS',true)");
 		fpl = mock(FplDraftClient.class);
-		leagues = new LeagueRegistrationService(jdbc, fpl, new BroadcastSecurityProperties());
+		leagues = new LeagueRegistrationService(jdbc, fpl, new BroadcastSecurityProperties(), mock(com.fantasybroadcast.backend.payment.LeagueEntitlementService.class));
 		memberships = new LeagueMembershipService(jdbc);
 	}
 

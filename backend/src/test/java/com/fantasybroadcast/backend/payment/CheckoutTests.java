@@ -60,7 +60,7 @@ class CheckoutTests {
 		var security = new com.fantasybroadcast.backend.security.BroadcastSecurityProperties();
 		security.setLeagueRegistrationEnabled(true);
 		var fpl = mock(com.fantasybroadcast.backend.fpl.FplDraftClient.class);
-		var leagues = new LeagueRegistrationService(mock(org.springframework.jdbc.core.JdbcTemplate.class), fpl, security);
+		var leagues = new LeagueRegistrationService(mock(org.springframework.jdbc.core.JdbcTemplate.class), fpl, security, mock(LeagueEntitlementService.class));
 		assertThatThrownBy(() -> leagues.register(new CurrentUser(1, "owner@example.com", "Owner", UserRole.USER), 100, FplLeagueType.DRAFT))
 				.isInstanceOf(ResponseStatusException.class).hasMessageContaining("paid checkout");
 		verifyNoInteractions(fpl);

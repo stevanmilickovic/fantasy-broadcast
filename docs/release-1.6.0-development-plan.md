@@ -1,6 +1,7 @@
 # Release 1.6.0 development plan
 
-Status: agreed development sequence; application implementation has not started.
+Status: step 1 product decisions confirmed; step 2 implemented and locally verified.
+Steps 3–12 remain planned; version 1.6.0 has not been released.
 
 Based on the [release requirements](release-1.6.0-plan.md). Outstanding product
 choices below remain decisions to resolve before their dependent implementation.
@@ -28,13 +29,31 @@ controls for future use. Other decisions remain attached to their dependent step
 
 ## 2. Separate subscription benefits from league availability
 
-Introduce a focused entitlement service using existing subscription records.
-Update subscription synchronization, cancellation, expiry, refunds, and running
-broadcasts so losing Premium never interrupts Free functionality. Preserve
-narration's existing entitlement rules, billing identifiers, and prices.
+Completed:
 
-Verify payment lifecycle changes while broadcasts, live league views, and chat
-are active.
+- Added `LeagueEntitlementService`, deriving Premium and narration capabilities from
+  existing subscription records and returning them with customer league data.
+  League lists load capabilities in one batch rather than querying per league.
+- Subscription synchronization, maintenance expiry and refunds now update narration
+  without changing operational availability or stopping Free broadcasts/streams.
+  Broadcast access still requires membership and an operationally enabled league.
+- Preserved paid-through, cancellation, grace, refund and retained narration rules,
+  provider identifiers, prices and billing ownership checks.
+- Added migration `020-free-league-availability.yaml` to enable legacy payment-disabled
+  leagues once, based on the owner's confirmation that none were suspended. Later
+  operational suspensions remain effective.
+- Removed payment-based disabling during purchase fulfillment. Checkout confirmation
+  now waits for subscription-derived Premium access rather than `service_enabled`.
+
+Verification: 187 backend tests; frontend `npm run check` including 110 tests and a
+production build; 60 browser checks across all six configured viewport sizes for
+checkout, live leagues, chat and image exports. Regression coverage includes active
+broadcast/league stream continuity when narration expires. The complete Liquibase
+chain passed fresh-install and upgrade checks on isolated MySQL 8.4, including
+preserving a later suspension on rerun.
+
+No production migration or live Paddle operation was performed. Registration changes,
+Premium emblem enforcement and the customer-facing rename remain in later steps.
 
 ## 3. Support independently owned registrations of the same FPL league
 

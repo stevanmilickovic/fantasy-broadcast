@@ -1,5 +1,7 @@
 package com.fantasybroadcast.backend.customer;
 
+import com.fantasybroadcast.backend.payment.LeagueEntitlementService;
+import com.fantasybroadcast.backend.payment.LeagueEntitlementService.Capabilities;
 import com.fantasybroadcast.backend.fpl.FplDraftClient;
 import com.fantasybroadcast.backend.fpl.FplDraftClientException;
 import com.fantasybroadcast.backend.fpl.FplLeagueType;
@@ -25,11 +27,13 @@ public class LeagueRegistrationService {
 	private final JdbcTemplate jdbcTemplate;
 	private final FplDraftClient fplClient;
 	private final BroadcastSecurityProperties securityProperties;
+	private final LeagueEntitlementService entitlements;
 
-	public LeagueRegistrationService(JdbcTemplate jdbcTemplate, FplDraftClient fplClient, BroadcastSecurityProperties securityProperties) {
+	public LeagueRegistrationService(JdbcTemplate jdbcTemplate, FplDraftClient fplClient, BroadcastSecurityProperties securityProperties, LeagueEntitlementService entitlements) {
 		this.jdbcTemplate = jdbcTemplate;
 		this.fplClient = fplClient;
 		this.securityProperties = securityProperties;
+		this.entitlements = entitlements;
 	}
 
 	public RegisteredLeague register(CurrentUser user, long fplLeagueId, FplLeagueType leagueType) {
@@ -72,13 +76,13 @@ public class LeagueRegistrationService {
 
 	public List<RegisteredLeague> forUser(CurrentUser user) {
 		if (user.admin()) {
-			return jdbcTemplate.query("select " + LEAGUE_COLUMNS + " from league order by created_at desc, id desc", this::mapLeague);
+			return withEntitlements(jdbcTemplate.query("select " + LEAGUE_COLUMNS + " from league order by created_at desc, id desc", this::mapLeague));
 		}
-		return jdbcTemplate.query("""
+		return withEntitlements(jdbcTemplate.query("""
 				select l.id, l.fpl_league_id, l.display_name, l.league_type, l.scoring_type, l.service_enabled, l.ai_narration_enabled, l.voice_narration_enabled, l.private_league, l.owner_user_id
 				from league l left join league_registration r on r.league_id = l.id and r.user_id = ?
 				where r.user_id is not null or l.owner_user_id = ? order by l.created_at desc
-				""", this::mapLeague, user.id(), user.id());
+				""", this::mapLeague, user.id(), user.id()));
 	}
 
 	public AdminLeaguePage allForAdmin(CurrentUser user, int page, int size, String search) {
@@ -109,7 +113,7 @@ public class LeagueRegistrationService {
 		var total = jdbcTemplate.queryForObject("select count(*) " + filter, Long.class, searchTerm, searchTerm);
 		var items = jdbcTemplate.query("select " + LEAGUE_COLUMNS + " " + filter + " order by created_at desc, id desc limit ? offset ?",
 				this::mapLeague, searchTerm, searchTerm, size, (long) page * size);
-		return new RegisteredLeaguePage(items, page, size, total == null ? 0 : total);
+		return new RegisteredLeaguePage(withEntitlements(items), page, size, total == null ? 0 : total);
 	}
 
 	public record RegisteredLeaguePage(List<RegisteredLeague> items, int page, int size, long totalItems) { }
@@ -118,7 +122,7 @@ public class LeagueRegistrationService {
 	public FollowResult follow(CurrentUser user, long leagueId) {
 		var leagues = jdbcTemplate.query("select " + LEAGUE_COLUMNS + " from league where id = ? and service_enabled = true for update", this::mapLeague, leagueId);
 		if (leagues.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "The registered league was not found.");
-		var league = leagues.getFirst();
+		var league = withEntitlements(leagues).getFirst();
 		var member = jdbcTemplate.queryForObject("select count(*) from league_registration where user_id = ? and league_id = ?", Integer.class, user.id(), leagueId);
 		if (league.privateLeague() && league.ownerUserId() != user.id() && !user.admin() && member == 0) {
 			jdbcTemplate.update("delete from league_follow_request where user_id = ? and league_id = ? and status = 'REJECTED'", user.id(), leagueId);
@@ -143,7 +147,7 @@ public class LeagueRegistrationService {
 				? jdbcTemplate.query("select " + LEAGUE_COLUMNS + " from league where id = ?", this::mapLeague, leagueId)
 				: jdbcTemplate.query("select l.id, l.fpl_league_id, l.display_name, l.league_type, l.scoring_type, l.service_enabled, l.ai_narration_enabled, l.voice_narration_enabled, l.private_league, l.owner_user_id from league l where (l.owner_user_id = ? or exists (select 1 from league_registration r where r.league_id = l.id and r.user_id = ?)) and l.id = ?", this::mapLeague, user.id(), user.id(), leagueId);
 		if (leagues.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "League was not found.");
-		return leagues.getFirst();
+		return withEntitlements(leagues).getFirst();
 	}
 
 	public AdminLeague updateForAdmin(CurrentUser user, long id, boolean serviceEnabled, boolean aiNarrationEnabled,
@@ -186,8 +190,7 @@ public class LeagueRegistrationService {
 				new CurrentUser(resultSet.getLong("id"), resultSet.getString("email"), resultSet.getString("display_name"), UserRole.valueOf(resultSet.getString("role"))), userId);
 		if (users.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "The purchasing user was not found.");
 		// A verified paid purchase must still be fulfilled if registration closed after checkout.
-		var league = registerLeague(users.getFirst(), fplLeagueId, leagueType);
-		if (existing == null) jdbcTemplate.update("update league set service_enabled = false where id = ?", league.id());
+		registerLeague(users.getFirst(), fplLeagueId, leagueType);
 		return findLeague(fplLeagueId, leagueType);
 	}
 
@@ -260,7 +263,18 @@ public class LeagueRegistrationService {
 	private RegisteredLeague findLeague(long fplLeagueId, FplLeagueType leagueType) {
 		var leagues = jdbcTemplate.query("select " + LEAGUE_COLUMNS + " from league where fpl_league_id = ? and league_type = ?",
 				this::mapLeague, fplLeagueId, leagueType.name());
-		return leagues.isEmpty() ? null : leagues.getFirst();
+		return leagues.isEmpty() ? null : withEntitlements(leagues).getFirst();
+	}
+
+	private List<RegisteredLeague> withEntitlements(List<RegisteredLeague> leagues) {
+		var capabilities = entitlements.forLeagues(leagues.stream().map(RegisteredLeague::id).toList());
+		return leagues.stream().map(league -> {
+			// Preserve operator-configured narration on leagues without a linked subscription.
+			var effective = capabilities.getOrDefault(league.id(),
+					new Capabilities(false, league.aiNarrationEnabled(), league.voiceNarrationEnabled()));
+			return new RegisteredLeague(league.id(), league.fplLeagueId(), league.displayName(), league.leagueType(), league.scoringType(),
+					league.serviceEnabled(), effective.aiNarration(), effective.voiceNarration(), league.ownerUserId(), league.privateLeague(), effective);
+		}).toList();
 	}
 
 	private RegisteredLeague mapLeague(ResultSet resultSet, int rowNumber) throws SQLException {
@@ -279,7 +293,13 @@ public class LeagueRegistrationService {
 	}
 
 	public record RegisteredLeague(long id, long fplLeagueId, String displayName, FplLeagueType leagueType, FplLeagueScoring scoringType,
-			boolean serviceEnabled, boolean aiNarrationEnabled, boolean voiceNarrationEnabled, long ownerUserId, boolean privateLeague) {
+			boolean serviceEnabled, boolean aiNarrationEnabled, boolean voiceNarrationEnabled, long ownerUserId, boolean privateLeague,
+			Capabilities entitlements) {
+		public RegisteredLeague(long id, long fplLeagueId, String displayName, FplLeagueType leagueType, FplLeagueScoring scoringType,
+				boolean serviceEnabled, boolean aiNarrationEnabled, boolean voiceNarrationEnabled, long ownerUserId, boolean privateLeague) {
+			this(id, fplLeagueId, displayName, leagueType, scoringType, serviceEnabled, aiNarrationEnabled, voiceNarrationEnabled,
+					ownerUserId, privateLeague, new Capabilities(false, aiNarrationEnabled, voiceNarrationEnabled));
+		}
 	}
 
 	public record AdminLeague(long id, long fplLeagueId, String displayName, FplLeagueType leagueType, FplLeagueScoring scoringType, boolean serviceEnabled,

@@ -201,6 +201,14 @@ public class MockLiveStateService {
 		}
 	}
 
+	public synchronized void updateLeagueNarration(long leagueKey, boolean ai, boolean voice) {
+		var session = leagueSessions.get(leagueKey);
+		if (session == null) return;
+		session.aiNarrationEnabled = ai;
+		session.voiceNarrationEnabled = ai && voice;
+		if (!ai && session.narrationPending) cancelNarrationWait(session);
+	}
+
 	private void pollLeagueSession(long leagueKey, long fplLeagueId, FplLeagueType leagueType, FplLeagueScoring scoringType) {
 		synchronized (this) {
 			var session = leagueSessions.get(leagueKey);

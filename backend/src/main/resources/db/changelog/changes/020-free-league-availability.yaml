@@ -1,0 +1,13 @@
+databaseChangeLog:
+  - changeSet:
+      id: 020-free-league-availability
+      author: codex
+      comments: The owner confirmed no existing leagues were operationally suspended; legacy disabled leagues become available on Free.
+      changes:
+        - update:
+            tableName: league
+            columns:
+              - column:
+                  name: service_enabled
+                  valueBoolean: true
+            where: service_enabled = false

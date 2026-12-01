@@ -113,7 +113,7 @@ class SharedBroadcastPollingTests {
 	}
 
 	@Test
-	void expiringOneSubscriptionKeepsTheSharedPollerUntilTheLastLeagueEnds() {
+	void operationalSuspensionKeepsTheSharedPollerUntilTheLastLeagueEnds() {
 		start(1, FplLeagueType.DRAFT);
 		start(2, FplLeagueType.DRAFT);
 		var poller = ReflectionTestUtils.getField(service, "leaguePollTask");
@@ -128,6 +128,25 @@ class SharedBroadcastPollingTests {
 		clearInvocations(client);
 		ReflectionTestUtils.invokeMethod(service, "pollLeagueSessions");
 		verifyNoInteractions(client);
+	}
+
+	@Test
+	void losingNarrationKeepsBroadcastAndLeagueStreamsRunning() throws Exception {
+		start(1, FplLeagueType.DRAFT);
+		var emitter = service.connectStream(1L);
+		var leagueEmitter = updates.connect(1, () -> { });
+		var poller = ReflectionTestUtils.getField(service, "leaguePollTask");
+		service.updateLeagueNarration(1, true, true);
+		service.updateLeagueNarration(1, false, false);
+		assertThat(ReflectionTestUtils.getField(service, "leaguePollTask")).isSameAs(poller);
+		ReflectionTestUtils.invokeMethod(service, "pollLeagueSessions");
+		assertThat(service.currentState(1).sequence().currentStep()).isEqualTo(1);
+		assertThat(updates.current(1)).isNotNull();
+		assertThat(ReflectionTestUtils.getField(emitter, "complete")).isEqualTo(false);
+		assertThat(ReflectionTestUtils.getField(leagueEmitter, "complete")).isEqualTo(false);
+		var sessions = (Map<?, ?>) ReflectionTestUtils.getField(service, "leagueSessions");
+		assertThat(ReflectionTestUtils.getField(sessions.get(1L), "aiNarrationEnabled")).isEqualTo(false);
+		assertThat(ReflectionTestUtils.getField(sessions.get(1L), "voiceNarrationEnabled")).isEqualTo(false);
 	}
 
 	@Test

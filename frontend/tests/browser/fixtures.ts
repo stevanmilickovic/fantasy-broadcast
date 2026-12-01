@@ -21,6 +21,7 @@ export const leagues: RegisteredLeague[] = [1, 2].map((id) => ({
   leagueType: 'DRAFT',
   scoringType: 'H2H',
   serviceEnabled: true,
+  entitlements: { premium: true, aiNarration: false, voiceNarration: false },
   aiNarrationEnabled: false,
   voiceNarrationEnabled: false,
   ownerUserId: 1,
