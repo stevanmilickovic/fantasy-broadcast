@@ -1,4 +1,4 @@
-﻿# Release 1.6.0 development plan
+# Release 1.6.0 development plan
 
 Status: agreed development sequence; application implementation has not started.
 
@@ -6,7 +6,7 @@ Based on the [release requirements](release-1.6.0-plan.md). Outstanding product
 choices below remain decisions to resolve before their dependent implementation.
 
 Throughout development, **Free retains live broadcasts, live league standings and
-matchups, and chat**. Existing privacy, membership checks, operational suspensions,
+matchups, chat, and existing image exports**. Existing privacy, membership checks, operational suspensions,
 and chat rate limits remain effective.
 
 ## 1. Confirm migration rules and outstanding decisions
@@ -53,67 +53,89 @@ Expired leagues use standard appearance while retaining their stored customizati
 for renewal.
 
 Verify downgrade and renewal behavior without interrupting live standings,
-matchups, broadcasts, or chat. Address existing departed-entry cleanup before
-promising persistent customization.
+matchups, broadcasts, or chat. Address existing departed-entry cleanup where it affects retained customization
+within a season. Cross-season continuity is not required.
 
-## 6. Add advertisements
+## 6. Add Google AdSense advertisements
 
-After choosing the provider, formats, placements, and consent requirements,
-integrate ads outside essential content and controls. Premium removes ads for all
-members and viewers.
+Use Google AdSense. After settling formats, placements, consent/privacy requirements
+and account/site prerequisites, integrate ads outside essential content and controls.
+Premium removes ads for all members and viewers.
 
 Check responsive layouts, layout stability, and continued access to scores and
 controls.
 
-## 7. Establish stable club and season identities
+## 7. Add points penalties through league settings
 
-Add registration-scoped club identities with season-specific FPL entry mappings.
-Support historical clubs without current entries and administrator-confirmed
-mappings when continuity cannot be verified.
+Allow authorized administrators to create a points deduction with a description
+for a club/player in league settings. Reuse existing scoring and ranking rules;
+confirm the existing points field to deduct in each league type and how amendments
+or removals work. Keep actor/time and decision history.
 
-Verify season changes and ambiguous mappings; never merge clubs by name alone.
-This forms the foundation for penalties, cups, and trophies.
+Visually distinguish the affected points value and let users press it to open the
+deduction amount and description. No separate penalties tab is required. Apply
+adjusted totals consistently to league views, broadcasts and image exports, without
+changing upstream FPL data, gameweek fantasy scores or cup scores.
 
-## 8. Implement league penalties and deductions
+Use local registration and current-season club references. Clubs are established
+anew each PL season; do not build stable cross-season identities or mapping workflows.
+Verify permissions, input validation and registration/season isolation.
 
-First settle H2H versus total-points rules, effective timing, historical amendments,
-and expiry behavior. Then add authorized administration with immutable revisions
-and a visible decision history.
+## 8. Build the modular cup assembly menu
 
-Apply adjusted championship totals consistently across league views, broadcasts,
-and share images. Verify that gameweek fantasy scores, cup scores, and upstream
-FPL data remain unaffected.
+Support named, independently configured cups for any participant count of at least
+two, with multiple cups per league and overlapping matchweeks allowed.
 
-## 9. Implement single-leg knockout cups
+Offer standard single-leg knockout for powers of two. For other counts, allow a
+group stage with administrator-selected group count and qualifiers per group,
+producing a power-of-two knockout field. Provide valid defaults for uneven counts.
+Allow random draws or manual placement in groups/brackets, with validated placements
+and persisted draws.
 
-First settle tie-breaking, Classic transfer hits, postponed/blank gameweeks, late
-corrections, and subscription expiry during a cup.
+Before implementing results, settle group fixture/ranking rules, tie resolution,
+qualifier seeding, Classic transfer-hit treatment, blank/postponed matchweeks, late
+corrections and allowed edits. Reuse existing scoring; do not invent new rules.
 
-Build creation, participant selection, optional emblems, persisted randomized
-brackets, byes, and live/provisional results. Advance winners only after verified
-finalization, with retry-safe processing.
+## 9. Add visual cup scheduling and reliable results
 
-Test small and uneven participant counts, tied scores, missing data, and repeated
-finalization.
+Let administrators choose the matchweeks occupied by cup stages. Default to finishing
+on the final PL matchweek. Show a visual timeline with controls to slide/move the
+schedule and adjust stage placements, including keyboard/touch-accessible controls.
+Validate available matchweeks and stage dependencies; another cup's overlap is valid.
+Include format, participants, draw and schedule in the creation review.
 
-## 10. Implement persistent trophy cabinets
+Show live/provisional group standings, fixtures and knockout brackets. Treat missing
+scores as pending and advance qualifiers/winners only after verified finalization.
+Keep processing transactional and safe to retry. Protect started/completed portions
+from changes that invalidate results.
 
-First settle season completion, tied champions, award corrections, and historical
-visibility on Free.
+Test 2, 3, 5, 7 and power-of-two participant counts, uneven groups, configurable
+qualifiers, manual/random draws, multiple overlapping cups, schedule movement,
+insufficient matchweeks, tied/missing scores and repeated finalization.
 
-Add attributed manual achievements and automatic awards for finalized adjusted
-championships and cup wins. Prevent duplicate awards and preserve history across
-seasons, departed entries, and subscription expiry.
+## 10. Add manual trophies to team views
 
-## 11. Implement AI image generation with usage limits
+Allow administrators to create named trophies, upload images, and manually assign
+them to clubs/players with a required year. Display the trophy name, image and year
+when someone opens the club's team view. Reuse existing image validation and owner/
+administrator authorization.
 
-After choosing a provider and allowance rules, add Premium-only generation with
-durable usage records, atomic quota reservation, retry deduplication, and failure
-reconciliation.
+Settle editing/removal and repeated assignment behavior. Keep records scoped to the
+registration and season; selecting a year does not establish cross-season identity.
+No persistent cabinets, automatic awards or automatic carry-over into new PL seasons.
+Verify assignment permissions, image handling, year selection and team-view display.
 
-Verify concurrent requests and provider failures. Keep existing share-image exports
-and narration behavior intact. This step can proceed independently of competition
-development once entitlements and registration identity are ready.
+## 11. Verify Free image exports and season rollover
+
+Keep existing image exports available to Free, including league standings with
+penalties. No AI image generation, provider selection, quotas or usage accounting
+is included. Existing AI Broadcaster narration remains compatible.
+
+Verify clubs are established anew each PL season without identity matching or
+carrying over penalties, cups or trophy assignments. Define old-record handling
+before rollover implementation; subscription expiry alone must not delete records.
+Resolve Premium expiry behavior for deductions, running cups and trophy visibility
+before implementing those lifecycle paths.
 
 ## 12. Complete presentation and release verification
 
@@ -122,7 +144,8 @@ internal codes and existing prices. Reconcile pricing, registration, management,
 and policy copy.
 
 Run migration checks, backend regressions, frontend checks, responsive browser
-workflows, and configured Paddle/provider tests. Verify privacy boundaries and
+workflows, and configured Paddle/AdSense checks. Include ad loading failures, accessible penalty
+details, cup assembly/scheduling, manual trophies and Free exports. Verify privacy boundaries and
 subscription transitions across active sessions. Update release documentation and
 bump versions only when 1.6.0 is ready.
 
