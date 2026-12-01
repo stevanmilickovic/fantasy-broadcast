@@ -108,14 +108,18 @@ flag. Change subscription synchronization, expiry maintenance, refunds and activ
 broadcast updates so loss of premium does not stop free broadcasts. Preserve
 narration's existing independent entitlement behavior pending a packaging decision.
 
-Recommended legacy mapping: active Standard becomes Premium; AI Broadcaster also
-gets Premium while retaining its existing narration benefits. Respect paid-through
-dates, scheduled cancellation, existing grace periods and refund access rules.
-Do not silently change recurring prices or provider subscription items.
+Confirmed legacy mapping: Standard becomes Premium; AI Broadcaster also gets
+Premium while retaining its existing narration benefits. The owner confirms there
+are currently no AI Broadcaster subscribers. Prices and provider billing identifiers
+stay unchanged. Respect paid-through dates, scheduled cancellation, existing billing
+grace periods and refund access rules; do not change provider subscription items.
 
-Inspect existing disabled leagues before migration: distinguish payment-disabled
-records from deliberate operator suspensions. Do not bulk-enable every disabled
-league. Document and verify the migration policy before applying it.
+The owner confirms the service is currently paid-only, with no Free customers or
+unpaid custom emblems. No customization grandfathering or additional grace period
+is needed. No leagues have been deliberately suspended, so no operator-suspension
+exception is required for existing records in this migration. Verify stored state
+against these confirmed facts before applying the availability migration. Preserve
+operational suspension controls for future use.
 
 ### 2. Support independent registrations and enable Free
 
@@ -269,9 +273,11 @@ Preserve existing AI Broadcaster narration behavior and billing compatibility.
 
 ## Decisions required before dependent implementation
 
-1. Confirm legacy subscriber mapping and any grace period for existing nonpaying
-   customizations. Premium remains €6.99/month. Distinguish payment-disabled leagues
-   from operator suspensions before migration.
+1. Migration product decisions are resolved: Standard becomes Premium, AI
+   Broadcaster includes Premium (no current subscribers), and prices remain unchanged
+   at €6.99/month for Premium. There are no Free customers, unpaid custom emblems or
+   deliberately suspended leagues. No customization grace period is needed. Verify
+   stored state during implementation; no further owner input is required for step 1.
 2. Confirm Premium expiry behavior for applied deductions, running cups and trophy
    visibility. Recommended: keep deductions effective and finish started cups,
    while restricting new Premium administration. Preserve current-season records.

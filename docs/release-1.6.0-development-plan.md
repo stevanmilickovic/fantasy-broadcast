@@ -11,10 +11,20 @@ and chat rate limits remain effective.
 
 ## 1. Confirm migration rules and outstanding decisions
 
-Confirm how existing Standard and AI Broadcaster subscriptions map to Premium,
-whether existing customizations get a grace period, and how to distinguish
-payment-disabled leagues from deliberately suspended ones. Keep other unresolved
-decisions attached to their dependent steps.
+Product decisions confirmed by the owner:
+
+- Standard becomes Premium; prices and provider billing identifiers stay unchanged.
+- AI Broadcaster includes Premium and retains its narration benefits. There are
+  currently no AI Broadcaster subscribers.
+- The service is currently paid-only, with no Free customers or unpaid custom
+  emblems. No customization grandfathering or additional grace period is needed.
+- No leagues have been deliberately suspended. Existing disabled records do not
+  need an operator-suspension exception for this migration.
+
+These decisions resolve step 1's product input. During implementation, verify the
+stored state against these facts and migrate payment-based availability to Free
+access without changing subscription lifecycle rules. Preserve operational suspension
+controls for future use. Other decisions remain attached to their dependent steps.
 
 ## 2. Separate subscription benefits from league availability
 
