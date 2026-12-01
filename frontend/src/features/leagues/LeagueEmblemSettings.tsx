@@ -5,6 +5,29 @@ import { TeamEmblem } from './TeamEmblem'
 import { useTeamEmblems } from './teamEmblems'
 
 export function LeagueEmblemSettings({ leagueId }: { leagueId: number }) {
+  const { premium, loading, error, refresh } = useTeamEmblems()
+  if (!premium)
+    return (
+      <section className="league-emblem-settings" aria-label="Team emblem uploads">
+        {loading ? (
+          <p role="status">Checking Premium access…</p>
+        ) : error ? (
+          <p role="alert">
+            {error}{' '}
+            <button type="button" onClick={refresh}>
+              Retry
+            </button>
+          </p>
+        ) : (
+          <p>Custom team emblems require Premium. Stored emblems are kept for renewal.</p>
+        )}
+      </section>
+    )
+
+  return <PremiumEmblemSettings leagueId={leagueId} />
+}
+
+function PremiumEmblemSettings({ leagueId }: { leagueId: number }) {
   const { teams, loading, error, refresh } = useTeamEmblems()
   const saving = useMutation()
   const [validation, setValidation] = useState('')
@@ -28,6 +51,7 @@ export function LeagueEmblemSettings({ leagueId }: { leagueId: number }) {
     setValidation('')
     if (await saving.run((signal) => deleteTeamEmblem(leagueId, entryId, signal))) refresh()
   }
+
   return (
     <section className="league-emblem-settings" aria-label="Team emblem uploads">
       <p>

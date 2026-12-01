@@ -32,6 +32,9 @@ export function BroadcastPage(props: Props) {
 
 function LeagueBroadcast({ user, leagueId, navigate }: Props) {
   const emblems = useTeamEmblems()
+  const [appearanceReady, setAppearanceReady] = useState(false)
+  // Wait for initial appearance once; renewal must not reset active playback.
+  if (!appearanceReady && !emblems.loading) setAppearanceReady(true)
   const leagues = useQuery(`broadcast-leagues:${user.id}`, loadRegisteredLeagues)
   const leagueName = leagues.data?.find((league) => league.id === leagueId)?.displayName
   const [broadcastFocus, setBroadcastFocus] = useState<BroadcastFocus>('multi')
@@ -64,7 +67,7 @@ function LeagueBroadcast({ user, leagueId, navigate }: Props) {
     presentation.displayingLeaderboard ? null : presentation.displayedFocusId,
   )
   if (
-    emblems.loading ||
+    (!appearanceReady && emblems.loading) ||
     !liveState ||
     (!liveState.matchups.length && !liveState.teams.length) ||
     !presentation.liveState

@@ -14,7 +14,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.server.ResponseStatusException;
 
 class TeamEmblemControllerTests {
-	@Test void imageResponsesArePrivateVersionedAndSupportConditionalRequests() throws Exception {
+	@Test void imageResponsesCannotBeCachedAndReauthorizeConditionalRequests() throws Exception {
 		var sessions = mock(SessionService.class);
 		var emblems = mock(TeamEmblemService.class);
 		var user = new CurrentUser(1, "owner@example.com", "Owner", UserRole.USER);
@@ -23,10 +23,13 @@ class TeamEmblemControllerTests {
 		var mvc = MockMvcBuilders.standaloneSetup(new TeamEmblemController(sessions, emblems)).setControllerAdvice(new ApiExceptionHandler()).build();
 		String path = "/api/customer/leagues/1/teams/9001/emblem/version.png";
 		mvc.perform(get(path)).andExpect(status().isOk()).andExpect(content().contentType("image/png"))
-				.andExpect(header().string("Cache-Control", "max-age=2592000, private, immutable"))
+				.andExpect(header().string("Cache-Control", "no-store"))
 				.andExpect(header().string("ETag", "\"version\""))
 				.andExpect(header().string("X-Content-Type-Options", "nosniff"));
 		mvc.perform(get(path).header("If-None-Match", "\"version\"")).andExpect(status().isNotModified()).andExpect(content().bytes(new byte[0]));
+		when(emblems.image(user, 1, 9001, "version")).thenThrow(new ResponseStatusException(HttpStatus.PAYMENT_REQUIRED, "Custom team emblems require Premium."));
+		mvc.perform(get(path).header("If-None-Match", "\"version\"")).andExpect(status().isPaymentRequired());
+
 		when(sessions.require(any(HttpServletRequest.class))).thenThrow(new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sign in first."));
 		mvc.perform(get(path)).andExpect(status().isUnauthorized());
 	}

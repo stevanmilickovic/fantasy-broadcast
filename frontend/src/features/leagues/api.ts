@@ -16,6 +16,12 @@ import type {
   RegisteredLeague,
 } from './types'
 
+export const loadLeagueEntitlements = async (
+  leagueId: number,
+  signal?: AbortSignal,
+): Promise<{ premium: boolean }> =>
+  (await request(`/api/customer/leagues/${leagueId}/entitlements`, { signal })).json()
+
 export const loadTeamEmblems = async (
   leagueId: number,
   signal?: AbortSignal,

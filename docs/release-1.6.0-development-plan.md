@@ -1,7 +1,7 @@
 # Release 1.6.0 development plan
 
-Status: step 1 product decisions confirmed; steps 2–4 implemented and locally verified.
-Steps 5–12 remain planned; version 1.6.0 has not been released.
+Status: step 1 product decisions confirmed; steps 2–5 implemented and locally verified.
+Steps 6–12 remain planned; version 1.6.0 has not been released.
 
 Based on the [release requirements](release-1.6.0-plan.md). Outstanding product
 choices below remain decisions to resolve before their dependent implementation.
@@ -119,13 +119,33 @@ remains in step 5; remaining product/policy copy is completed in step 12.
 
 ## 5. Apply Premium restrictions to custom emblems
 
-Enforce access for emblem operations, rendering, and direct image requests.
-Expired leagues use standard appearance while retaining their stored customization
-for renewal.
+Completed:
 
-Verify downgrade and renewal behavior without interrupting live standings,
-matchups, broadcasts, or chat. Address existing departed-entry cleanup where it affects retained customization
-within a season. Cross-season continuity is not required.
+- Enforced subscription-derived Premium access for emblem lists, upload/replacement,
+  removal and direct versioned PNG requests. Existing member privacy and owner/site
+  administrator authorization remain effective; admin authority does not grant a
+  subscription benefit to a Free registration.
+- Changed protected image responses to `Cache-Control: no-store`; conditional requests
+  still reauthorize before returning an image or 304 response.
+- Added a member-authorized, uncached entitlement endpoint. Open emblem providers check
+  every 30 seconds and on focus/visibility return. Free leagues do not load emblem data;
+  failed entitlement checks hide custom appearance until a successful recheck.
+- Downgrades clear displayed emblems, abort pending premium UI requests, and remove
+  embedded emblems from an open image-export preview. Free exports remain available.
+  Initial Premium emblem loading participates in the opening reveal; active broadcasts
+  do not restart on entitlement changes. Free skips emblem loading.
+- Renewal reloads retained images, including recovery from a previous image-load failure.
+  Stored images are not removed on expiry or refund. Uploading a new team's emblem no
+  longer deletes departed teams' stored emblems within the registration.
+
+Verification: 215 backend tests, including actual subscription-record cancellation,
+renewal and refund checks; frontend `npm run check` including 118 tests and a production
+build; browser checks across all six viewport sizes for upload/replace/remove, league
+and broadcast appearance, downgrade/renewal, Free exports, live standings and chat.
+
+Backend authorization applies on every request; open-page appearance follows the
+30-second refresh or a focus/visibility check. No production changes or live Paddle
+operations were performed. Cross-season identity or automatic carry-over is not added.
 
 ## 6. Add Google AdSense advertisements
 

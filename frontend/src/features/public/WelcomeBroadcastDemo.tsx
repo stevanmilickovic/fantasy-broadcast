@@ -10,7 +10,7 @@ import {
   welcomeTeamEmblems,
 } from './welcomeDemoData'
 
-const demoEmblems = { teams: welcomeTeamEmblems, loading: false, refresh: () => {} }
+const demoEmblems = { premium: true, teams: welcomeTeamEmblems, loading: false, refresh: () => {} }
 
 export function WelcomeBroadcastDemo({
   replay,

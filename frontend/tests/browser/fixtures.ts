@@ -96,6 +96,8 @@ export async function mockApp(page: Page, user: AuthUser | null = viewer) {
       if (path === '/api/auth/password/forgot')
         return route.fulfill({ json: { message: 'Check your email.' } })
       if (path === '/api/customer/fpl/shirts') return route.fulfill({ json: welcomeShirtCodes })
+      if (path.endsWith('/entitlements'))
+        return route.fulfill({ json: { premium: true, aiNarration: false, voiceNarration: false } })
       if (path.endsWith('/teams/emblems')) return route.fulfill({ json: [] })
       if (path.endsWith('/followers'))
         return route.fulfill({ json: { items: [], page: 0, size: 10, totalItems: 0 } })

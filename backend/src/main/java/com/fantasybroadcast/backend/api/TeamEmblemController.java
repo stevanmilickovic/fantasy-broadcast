@@ -5,7 +5,6 @@ import com.fantasybroadcast.backend.customer.TeamEmblemService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.constraints.Positive;
 import java.io.IOException;
-import java.time.Duration;
 import java.util.List;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.CacheControl;
@@ -48,7 +47,7 @@ public class TeamEmblemController {
 			@PathVariable @Positive long entryId, @PathVariable String version) {
 		var image = emblems.image(sessions.require(request), leagueId, entryId, version);
 		return ResponseEntity.ok().contentType(MediaType.IMAGE_PNG)
-				.cacheControl(CacheControl.maxAge(Duration.ofDays(30)).cachePrivate().immutable())
+				.cacheControl(CacheControl.noStore())
 				.eTag("\"" + version + "\"").header("X-Content-Type-Options", "nosniff").body(image);
 	}
 }

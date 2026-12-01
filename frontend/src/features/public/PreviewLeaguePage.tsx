@@ -13,7 +13,7 @@ import {
 import { WelcomeBroadcastDemo } from './WelcomeBroadcastDemo'
 import { welcomeShirtCodes, welcomeTeamEmblems } from './welcomeDemoData'
 
-const emblems = { teams: welcomeTeamEmblems, loading: false, refresh: () => {} }
+const emblems = { premium: true, teams: welcomeTeamEmblems, loading: false, refresh: () => {} }
 const leagueName = previewLeague.details.league?.name ?? 'Sunday League Elite'
 
 export function PreviewLeaguePage({ search, navigate }: { search: string; navigate: Navigate }) {

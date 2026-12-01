@@ -69,6 +69,13 @@ public class CustomerLeagueController {
 		return leagueService.forUser(currentUser(request));
 	}
 
+	@GetMapping("/leagues/{leagueId}/entitlements")
+	public org.springframework.http.ResponseEntity<com.fantasybroadcast.backend.payment.LeagueEntitlementService.Capabilities> entitlements(
+			HttpServletRequest request, @PathVariable @Positive long leagueId) {
+		return org.springframework.http.ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore())
+				.body(leagueService.accessibleLeague(currentUser(request), leagueId).entitlements());
+	}
+
 	@GetMapping("/league-registration")
 	public LeagueRegistrationAccess leagueRegistrationAccess(HttpServletRequest request) {
 		return new LeagueRegistrationAccess(securityProperties.canRegisterLeague(currentUser(request)));

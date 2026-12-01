@@ -37,7 +37,7 @@ public class TeamEmblemService {
 	}
 
 	public List<TeamEmblem> teams(CurrentUser user, long leagueId) {
-		var league = leagues.accessibleLeague(user, leagueId);
+		var league = requirePremium(user, leagueId);
 		var versions = new java.util.HashMap<Long, String>();
 		jdbc.query("select entry_id, version from league_team_emblem where league_id = ?", row -> {
 			versions.put(row.getLong("entry_id"), row.getString("version"));
@@ -64,12 +64,6 @@ public class TeamEmblemService {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choose a PNG image no larger than 5 MB.");
 		var image = processor.process(file.getBytes());
 		jdbc.queryForList("select id from league where id = ? for update", Long.class, leagueId);
-		// Keep storage bounded when FPL replaces teams or starts a new season.
-		var currentEntries = teams.stream().map(TeamEmblem::entryId).collect(java.util.stream.Collectors.toSet());
-		for (var storedEntry : jdbc.queryForList("select entry_id from league_team_emblem where league_id = ?", Long.class, leagueId)) {
-			if (!currentEntries.contains(storedEntry))
-				jdbc.update("delete from league_team_emblem where league_id = ? and entry_id = ?", leagueId, storedEntry);
-		}
 		jdbc.update("""
 				insert into league_team_emblem (league_id, entry_id, version, image)
 				values (?, ?, ?, ?) on duplicate key update version = values(version), image = values(image)
@@ -78,15 +72,23 @@ public class TeamEmblemService {
 
 	public void delete(CurrentUser user, long leagueId, long entryId) {
 		memberships.requireOwner(user, leagueId);
+		requirePremium(user, leagueId);
 		jdbc.update("delete from league_team_emblem where league_id = ? and entry_id = ?", leagueId, entryId);
 	}
 
 	public byte[] image(CurrentUser user, long leagueId, long entryId, String version) {
-		leagues.accessibleLeague(user, leagueId);
+		requirePremium(user, leagueId);
 		var images = jdbc.query("select image from league_team_emblem where league_id = ? and entry_id = ? and version = ?",
 				(row, index) -> row.getBytes("image"), leagueId, entryId, version);
 		if (images.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Team emblem was not found.");
 		return images.getFirst();
+	}
+
+	private LeagueRegistrationService.RegisteredLeague requirePremium(CurrentUser user, long leagueId) {
+		var league = leagues.accessibleLeague(user, leagueId);
+		if (!league.entitlements().premium())
+			throw new ResponseStatusException(HttpStatus.PAYMENT_REQUIRED, "Custom team emblems require Premium.");
+		return league;
 	}
 
 	private String url(long leagueId, long entryId, String version) {

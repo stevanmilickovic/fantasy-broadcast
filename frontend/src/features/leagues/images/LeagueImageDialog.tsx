@@ -1,18 +1,34 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Download, Share2, X } from 'lucide-react'
 import { useDialogMotion } from '../../../shared/ui/useDialogMotion'
 import { LeagueImageArtwork } from './LeagueImageArtwork'
 import { exportImage, prepareImageAssets } from './imageExport'
 import { imageFilename, imagePages, imageTitles, type LeagueImage } from './imageData'
+import { useTeamEmblems } from '../teamEmblems'
 import './league-images.css'
 
 export function LeagueImageDialog({
-  image,
+  image: capturedImage,
   onDismiss,
 }: {
   image: LeagueImage
   onDismiss: () => void
 }) {
+  const { premium } = useTeamEmblems()
+  const image = useMemo(
+    () =>
+      premium
+        ? capturedImage
+        : {
+            ...capturedImage,
+            clubs: capturedImage.clubs.map((club) => ({ ...club, emblem: null })),
+            matches: capturedImage.matches.map((match) => ({
+              ...match,
+              clubs: match.clubs.map((club) => ({ ...club, emblem: null })),
+            })),
+          },
+    [capturedImage, premium],
+  )
   const { dialog, show, close, closing, onClose } = useDialogMotion()
   const trigger = useRef(document.activeElement)
   const artwork = useRef<HTMLDivElement>(null)

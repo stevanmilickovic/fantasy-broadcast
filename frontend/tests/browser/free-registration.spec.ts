@@ -3,6 +3,7 @@ import { leagues, mockApp, viewer } from './fixtures'
 
 test('Free comes first, warns without blocking and registers without Paddle', async ({ page }) => {
   const { errors } = await mockApp(page)
+  await page.route('**/entitlements', (route) => route.fulfill({ json: { premium: false } }))
   const free = {
     ...leagues[0],
     id: 99,
@@ -58,6 +59,7 @@ test('Premium failure leaves the existing Free league available without duplicat
   page,
 }) => {
   await mockApp(page)
+  await page.route('**/entitlements', (route) => route.fulfill({ json: { premium: false } }))
   const free = {
     ...leagues[0],
     fplLeagueId: 42,

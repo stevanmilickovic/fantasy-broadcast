@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.fantasybroadcast.backend.customer.BroadcastScheduleService;
@@ -33,6 +34,26 @@ import jakarta.servlet.http.Cookie;
 import tools.jackson.databind.JsonNode;
 
 class CustomerLeagueControllerTests {
+
+	@Test
+	void entitlementChecksRequireMembershipAndCannotBeCached() {
+		var sessions = new SessionService();
+		var leagues = mock(LeagueRegistrationService.class);
+		var controller = new CustomerLeagueController(sessions, leagues, mock(BroadcastScheduleService.class), mock(MockLiveStateService.class),
+				mock(FplDraftClient.class), new FplDraftMapper(), new BroadcastSecurityProperties(), mock(com.fantasybroadcast.backend.payment.SubscriptionService.class));
+		var request = new MockHttpServletRequest();
+		assertThatThrownBy(() -> controller.entitlements(request, 41)).isInstanceOf(ResponseStatusException.class);
+		verifyNoInteractions(leagues);
+		var user = new CurrentUser(7, "viewer@example.com", "Viewer", UserRole.USER);
+		request.setCookies(new Cookie(SessionService.COOKIE_NAME, sessions.create(user)));
+		when(leagues.accessibleLeague(user, 41)).thenReturn(new RegisteredLeague(41, 12345, "League", FplLeagueType.DRAFT,
+				FplLeagueScoring.H2H, true, false, false, 7, true));
+		var response = controller.entitlements(request, 41);
+		assertThat(response.getHeaders().getCacheControl()).isEqualTo("no-store");
+		assertThat(response.getBody().premium()).isFalse();
+		when(leagues.accessibleLeague(user, 41)).thenThrow(new ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND));
+		assertThatThrownBy(() -> controller.entitlements(request, 41)).isInstanceOf(ResponseStatusException.class);
+	}
 
 	@org.junit.jupiter.params.ParameterizedTest
 	@org.junit.jupiter.params.provider.ValueSource(booleans = {false, true})

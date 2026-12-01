@@ -65,6 +65,13 @@ action. League management provides the Premium upgrade entry point. The preview'
 `alreadyRegistered` flag is a nonblocking warning and contains no other owner's details.
 Free plan intent uses the same validated authentication-intent flow as paid plans.
 
+`TeamEmblemProvider` checks member-scoped entitlements every 30 seconds and on focus or
+visibility return. It fetches emblem data only for Premium, clears stale data on downgrade
+or entitlement errors, and reloads retained images on renewal. Emblem editing unmounts on
+downgrade to abort pending requests. The initial Premium appearance load participates in the first reveal;
+later checks and renewals do not restart broadcast playback. Free skips emblem loading. An open export preview strips emblems and resets prepared assets when
+Premium ends; Free image exports remain available. Public demos use their own sample assets.
+
 API functions and response types live beside their feature. Shared FPL types remain
 in `shared/fpl/types.ts`. Customer league presentation uses `leagueData.ts` to normalize
 Classic data and derive league views. Administrative discovery retains its own operator

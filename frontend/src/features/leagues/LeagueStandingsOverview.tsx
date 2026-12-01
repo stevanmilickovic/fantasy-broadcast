@@ -247,7 +247,13 @@ export function LeagueStandingsOverview({
           />
         )}
       </div>
-      {image && <LeagueImageDialog image={image} onDismiss={() => setImage(undefined)} />}
+      {image && (
+        <LeagueImageDialog
+          key={String(emblems.premium)}
+          image={image}
+          onDismiss={() => setImage(undefined)}
+        />
+      )}
     </section>
   )
 }

@@ -337,3 +337,65 @@ for (const points of [false, true]) {
     expect(errors).toEqual([])
   })
 }
+
+test('downgrade clears league and export emblems and renewal restores retained images', async ({
+  page,
+}) => {
+  await mockApp(page)
+  await images(page)
+  let premium = true
+  let loads = 0
+  await page.route('**/entitlements', (route) => route.fulfill({ json: { premium } }))
+  await page.route('**/teams/emblems', (route) => {
+    loads++
+    return route.fulfill({ json: teams() })
+  })
+  await page.goto('/league?leagueId=1')
+  await expect(page.locator('.team-emblem').first()).toBeVisible()
+  await page.getByRole('button', { name: 'Create standings image' }).click()
+  await expect(page.getByRole('dialog').locator('img').first()).toBeVisible()
+  const before = loads
+  premium = false
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await expect(page.locator('.team-emblem')).toHaveCount(0)
+  await expect(page.getByRole('dialog').locator('img')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Download PNG' })).toBeEnabled()
+  await page.getByRole('button', { name: 'Close image preview' }).click()
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+  expect(loads).toBe(before)
+  await page.goto('/league/manage?leagueId=1')
+  await page.locator('summary').filter({ hasText: 'Team emblems' }).click()
+  await expect(page.getByText(/Custom team emblems require Premium/)).toBeVisible()
+  await expect(page.locator('input[type=file]')).toHaveCount(0)
+  premium = true
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await expect(page.locator('input[type=file]')).toHaveCount(teams().length)
+  await expect(page.locator('.team-emblem').first()).toBeVisible()
+})
+
+test('a broadcast stays running while Premium emblems disappear and return', async ({ page }) => {
+  await mockApp(page)
+  const { state } = await mockBroadcast(page)
+  await images(page)
+  let premium = true
+  await page.route('**/entitlements', (route) => route.fulfill({ json: { premium } }))
+  await page.route('**/teams/emblems', (route) =>
+    route.fulfill({
+      json: state.teams.map((team, index) => ({
+        entryId: index + 9000,
+        managerId: team.managerId,
+        name: team.clubName,
+        url: imageUrl(index + 9000),
+      })),
+    }),
+  )
+  await page.goto('/broadcast?leagueId=1')
+  await expect(page.locator('.team-emblem').first()).toBeVisible()
+  premium = false
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await expect(page.locator('.team-emblem')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Standings', exact: true })).toBeVisible()
+  premium = true
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await expect(page.locator('.team-emblem').first()).toBeVisible()
+})

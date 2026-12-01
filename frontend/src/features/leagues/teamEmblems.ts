@@ -8,10 +8,11 @@ export type TeamEmblemData = {
 }
 
 export const TeamEmblemsContext = createContext<{
+  premium: boolean
   teams: TeamEmblemData[]
   loading: boolean
   error?: string
   refresh: () => void
-}>({ teams: [], loading: false, refresh: () => {} })
+}>({ premium: false, teams: [], loading: false, refresh: () => {} })
 
 export const useTeamEmblems = () => useContext(TeamEmblemsContext)
