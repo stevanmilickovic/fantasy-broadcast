@@ -1,3 +1,4 @@
+import { DeductionPoints } from './DeductionPoints'
 import type { Navigate } from '../../app/useBrowserNavigation'
 import { ImageButton } from './images/ImageButton'
 import type { ImageRequest } from './images/imageData'
@@ -200,7 +201,12 @@ export function LeagueStandingsTable({
                   </td>
                 )}
                 <td className="numeric">
-                  <strong>{standingPoints(standing)}</strong>
+                  <DeductionPoints
+                    total={standingPoints(standing)}
+                    originalTotal={standing.originalTotal}
+                    deductions={standing.deductions}
+                    teamName={entry?.entry_name ?? 'Club'}
+                  />
                   {h2h && (
                     <small className="league-mobile-detail" aria-label="Fantasy points">
                       {standingGamePoints(standing)} FP

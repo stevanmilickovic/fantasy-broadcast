@@ -1,8 +1,8 @@
 # Release 1.6.0 development plan
 
-Status: step 1 product decisions confirmed; steps 2–5 implemented and locally verified.
+Status: step 1 product decisions confirmed; steps 2–5 and 7 implemented and locally verified.
 Step 6 (AdSense) is deferred beyond 1.6.0 to a later, unspecified version.
-Steps 7–12 remain planned; custom points deductions (step 7) are next.
+Steps 8–12 remain planned; the modular cup assembly menu (step 8) is next.
 Version 1.6.0 has not been released.
 
 Based on the [release requirements](release-1.6.0-plan.md). Outstanding product
@@ -163,21 +163,42 @@ controls.
 
 ## 7. Add points penalties through league settings
 
-Status: next implementation step; confirm the deduction rules below before coding.
+Completed:
 
-Allow authorized administrators to create a points deduction with a description
-for a club/player in league settings. Reuse existing scoring and ranking rules;
-confirm the existing points field to deduct in each league type and how amendments
-or removals work. Keep actor/time and decision history.
+- Added Premium owner/site-administrator deduction management in league settings,
+  with a required club, positive whole-point amount and reason. Free registrations
+  show an Upgrade to Premium action for deductions and custom emblems.
+- Organized management into URL-linked Membership, Team emblems, Points deductions
+  and Subscription sections, with the league name and registration number above them.
+- Deductions affect championship totals: league points for head-to-head scoring,
+  accumulated fantasy points for total-points scoring, in both Draft and Classic.
+  Gameweek scores, matchup results and upstream FPL data remain unchanged. Ranking
+  retains head-to-head fantasy-point and Classic transfer-count tie-breaks.
+- Backend-adjusted totals and deduction details reach official/live league views,
+  broadcast standings and existing Free image exports. The underlined, keyboard-accessible
+  championship points value opens all deductions and reasons,
+  with original and adjusted totals.
+- Added migration `022-league-point-deductions.yaml`. Revision records retain additions,
+  edits and removals with actor/time. Manager writes are transactional, serialized by
+  local registration, retry-safe for creation/removal and guarded against stale edits.
+- Scoped records to local registration and the FPL season derived from its first
+  gameweek deadline. Server-side target validation and an explicit season on writes
+  reject stale-season forms. Old-season records remain stored but do not carry over.
+- Confirmed expiry behavior: applied deductions remain effective after Premium ends;
+  Premium is required for creation, edits and removal. Departed clubs' records remain
+  stored, and deductions can be removed without requiring the club to rejoin.
 
-Visually distinguish the affected points value and let users press it to open the
-deduction amount and description. No separate penalties tab is required. Apply
-adjusted totals consistently to league views, broadcasts and image exports, without
-changing upstream FPL data, gameweek fantasy scores or cup scores.
+Verification: 235 backend tests; frontend `npm run check` including 120 tests and a
+production build. The 24 deduction browser checks cover all six viewport sizes,
+including management, history, Free upgrade prompts, keyboard/focus behavior and
+broadcast details. Related registration, privacy, billing and emblem browser checks
+also passed (five existing operator-only viewport cases were intentionally skipped).
+Isolated MySQL 8.4 checks covered the complete fresh migration chain and rerun,
+upgrade preservation of existing league ownership/settings/membership, concurrent
+creation retries, stale-edit rejection, adjusted totals, rollback and removal history.
 
-Use local registration and current-season club references. Clubs are established
-anew each PL season; do not build stable cross-season identities or mapping workflows.
-Verify permissions, input validation and registration/season isolation.
+No production changes or live Paddle operations were performed. Cup/trophy lifecycle
+and the remaining season-rollover work stay in their dependent steps.
 
 ## 8. Build the modular cup assembly menu
 
@@ -232,7 +253,8 @@ is included. Existing AI Broadcaster narration remains compatible.
 Verify clubs are established anew each PL season without identity matching or
 carrying over penalties, cups or trophy assignments. Define old-record handling
 before rollover implementation; subscription expiry alone must not delete records.
-Resolve Premium expiry behavior for deductions, running cups and trophy visibility
+Deduction expiry behavior is complete in step 7. Resolve Premium expiry behavior
+for running cups and trophy visibility
 before implementing those lifecycle paths.
 
 ## 12. Complete presentation and release verification

@@ -18,15 +18,7 @@ export type LiveLeagueProjection = {
     secondPoints: number | null
     status: string
   }>
-  standings: Array<{
-    teamId: string
-    managerName: string
-    teamName: string
-    position: number
-    total: number
-    gameweekPoints: number
-    pointsFor: number
-  }>
+  standings: import('../broadcast/types').LiveStandingView[]
   scoresUnavailableReason: string | null
   standingsUnavailableReason: string | null
 }

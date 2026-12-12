@@ -42,6 +42,7 @@ import jakarta.servlet.http.HttpServletRequest;
 @CrossOrigin(origins = "${BROADCAST_ALLOWED_ORIGIN:http://localhost:5173}")
 public class CustomerLeagueController {
 
+	private final com.fantasybroadcast.backend.customer.LeagueDeductionService deductions;
 	private final SessionService sessionService;
 	private final LeagueRegistrationService leagueService;
 	private final BroadcastScheduleService scheduleService;
@@ -53,7 +54,8 @@ public class CustomerLeagueController {
 
 	public CustomerLeagueController(SessionService sessionService, LeagueRegistrationService leagueService, BroadcastScheduleService scheduleService,
 			MockLiveStateService liveStateService, FplDraftClient fplClient, FplDraftMapper fplMapper, BroadcastSecurityProperties securityProperties,
-			com.fantasybroadcast.backend.payment.SubscriptionService subscriptions) {
+			com.fantasybroadcast.backend.payment.SubscriptionService subscriptions,
+			com.fantasybroadcast.backend.customer.LeagueDeductionService deductions) {
 		this.sessionService = sessionService;
 		this.leagueService = leagueService;
 		this.scheduleService = scheduleService;
@@ -62,6 +64,7 @@ public class CustomerLeagueController {
 		this.fplMapper = fplMapper;
 		this.securityProperties = securityProperties;
 		this.subscriptions = subscriptions;
+		this.deductions = deductions;
 	}
 
 	@GetMapping("/leagues")
@@ -145,7 +148,7 @@ public class CustomerLeagueController {
 		var entryEvents = new java.util.LinkedHashMap<Long, FplEntryEvent>();
 		for (var entry : entries) entryEvents.put(entry.entryId(), fplMapper.mapEntryEvent(fplClient.getFantasyEntryEvent(entry.entryId(), gameweek)));
 		return new ClassicLeagueDiscovery(league.displayName(), league.scoringType(), gameweek, entries, fplMapper.mapPlayers(bootstrap), entryEvents,
-				fplMapper.mapLivePlayers(fplClient.getFantasyEventLive(gameweek)), matches);
+				fplMapper.mapLivePlayers(fplClient.getFantasyEventLive(gameweek)), matches, deductions.official(league, standingsRoot));
 	}
 
 	private List<ClassicOverviewMatch> classicOverviewMatches(long leagueId, tools.jackson.databind.JsonNode standings,
@@ -206,7 +209,7 @@ public class CustomerLeagueController {
 		var livePlayers = fplMapper.mapDraftEventLive(fplClient.getDraftEventLive(gameweek)).players();
 		return new DraftLeagueDiscovery(gameweek, com.fantasybroadcast.backend.fpl.CustomerFplData.leagueDetails(details),
 				com.fantasybroadcast.backend.fpl.CustomerFplData.elementStatus(fplClient.getLeagueElementStatus(league.fplLeagueId())),
-				fplMapper.mapDraftPlayers(fplClient.getCurrentDraftBootstrapStatic(), bootstrap), entryEvents, livePlayers);
+				fplMapper.mapDraftPlayers(fplClient.getCurrentDraftBootstrapStatic(), bootstrap), entryEvents, livePlayers, deductions.official(league, details));
 	}
 
 	@GetMapping("/fpl/shirts")
@@ -281,7 +284,7 @@ public class CustomerLeagueController {
 	public record ClassicLeagueDiscovery(String leagueName, FplLeagueScoring scoringType, int gameweek,
 			List<com.fantasybroadcast.backend.fpl.FplClassicLeagueEntry> entries, List<FplPlayer> players,
 			java.util.Map<Long, FplEntryEvent> entryEvents, List<FplLivePlayer> livePlayers,
-			List<ClassicOverviewMatch> matches) {
+			List<ClassicOverviewMatch> matches, List<com.fantasybroadcast.backend.live.LiveStandingView> championshipStandings) {
 	}
 
 	public record ClassicOverviewMatch(int event, boolean finished, long firstEntryId, long secondEntryId,
@@ -289,6 +292,7 @@ public class CustomerLeagueController {
 	}
 
 	public record DraftLeagueDiscovery(int gameweek, tools.jackson.databind.JsonNode details, tools.jackson.databind.JsonNode elementStatus,
-			List<FplPlayer> players, java.util.Map<Long, FplEntryEvent> entryEvents, List<FplLivePlayer> livePlayers) {
+			List<FplPlayer> players, java.util.Map<Long, FplEntryEvent> entryEvents, List<FplLivePlayer> livePlayers,
+			List<com.fantasybroadcast.backend.live.LiveStandingView> championshipStandings) {
 	}
 }

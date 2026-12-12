@@ -29,7 +29,8 @@ class SharedBroadcastPollingTests {
 	private final ObjectMapper json = new ObjectMapper();
 	private final FplDraftClient client = mock(FplDraftClient.class);
 	private MockLiveStateService service;
-    private final LeagueLiveUpdates updates = new LeagueLiveUpdates();
+	private final com.fantasybroadcast.backend.customer.LeagueDeductionService deductions = mock(com.fantasybroadcast.backend.customer.LeagueDeductionService.class);
+	private final LeagueLiveUpdates updates = new LeagueLiveUpdates();
 	private ObjectNode bootstrap;
 
 	@BeforeEach
@@ -50,14 +51,36 @@ class SharedBroadcastPollingTests {
 		when(client.getCurrentFixtures()).thenReturn(new FplDraftClient.SourceJson(json.readTree("[]"), Instant.now()));
 		when(client.getClassicPointsLeagueStandings(anyLong())).thenReturn(read("classic-h2h-standings.sample.json"));
 		var beans = new StaticListableBeanFactory();
+		when(deductions.adjust(anyLong(), any(), any(), anyList())).thenAnswer(call -> call.getArgument(3));
+		beans.addBean("deductions", deductions);
 		service = new MockLiveStateService(json, client, new FplDraftMapper(),
 				beans.getBeanProvider(NarrationJobService.class), beans.getBeanProvider(BroadcastNarrationRepository.class),
-				beans.getBeanProvider(NarrationProperties.class), beans.getBeanProvider(BroadcastNotificationRepository.class), updates);
+				beans.getBeanProvider(NarrationProperties.class), beans.getBeanProvider(BroadcastNotificationRepository.class), updates, beans.getBeanProvider(com.fantasybroadcast.backend.customer.LeagueDeductionService.class));
 	}
 
 	@AfterEach
 	void stop() {
 		if (service != null) service.shutdown();
+	}
+
+	@Test
+	void championshipDeductionsReachBothLiveFeedsWithoutAffectingOtherRegistrationsOrGameweekScores() {
+		when(deductions.adjust(eq(1L), any(), any(), anyList())).thenAnswer(call -> {
+			java.util.List<LiveStandingView> rows = call.getArgument(3);
+			return rows.stream().map(row -> new LiveStandingView(row.teamId(), row.managerName(), row.teamName(), row.position(),
+					row.total() - 3, row.gameweekPoints(), row.pointsFor(), row.total(),
+					java.util.List.of(new LiveStandingView.Deduction("test", 3, "Reason")))).toList();
+		});
+		service.startRealForLeague(1, 100, FplLeagueType.DRAFT, FplLeagueScoring.H2H, false, false);
+		service.startRealForLeague(2, 100, FplLeagueType.DRAFT, FplLeagueScoring.H2H, false, false);
+		var adjusted = service.currentState(1);
+		var other = service.currentState(2);
+		assertThat(adjusted.standings()).isNotEmpty().isEqualTo(updates.current(1).standings());
+		assertThat(adjusted.standings().getFirst().total()).isEqualTo(other.standings().getFirst().total() - 3);
+		assertThat(adjusted.standings().getFirst().gameweekPoints()).isEqualTo(other.standings().getFirst().gameweekPoints());
+		assertThat(adjusted.matchups()).isEqualTo(other.matchups());
+		ReflectionTestUtils.invokeMethod(service, "pollLeagueSessions");
+		assertThat(service.currentState(1).standings().getFirst().total()).isEqualTo(adjusted.standings().getFirst().total());
 	}
 
 	@Test

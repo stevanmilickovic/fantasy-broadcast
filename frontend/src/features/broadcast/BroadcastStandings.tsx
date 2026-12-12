@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from 'react'
+import { DeductionPoints } from '../leagues/DeductionPoints'
 import { TeamEmblem } from '../leagues/TeamEmblem'
 import { useReducedMotion } from './useReducedMotion'
 import type { LiveStandingView } from './types'
@@ -87,7 +88,14 @@ export function LiveStandings({
                   <span>{standing.managerName}</span>
                 </th>
                 <td>{standing.gameweekPoints}</td>
-                <td>{standing.total}</td>
+                <td>
+                  <DeductionPoints
+                    total={standing.total}
+                    originalTotal={standing.originalTotal}
+                    deductions={standing.deductions}
+                    teamName={standing.teamName}
+                  />
+                </td>
               </tr>
             ))}
           </tbody>

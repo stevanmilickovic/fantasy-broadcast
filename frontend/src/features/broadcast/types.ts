@@ -50,6 +50,8 @@ export type MatchupView = {
 }
 
 export type LiveStandingView = {
+  originalTotal?: number | null
+  deductions?: import('../leagues/deductions').PointDeduction[]
   teamId: string
   managerName: string
   teamName: string

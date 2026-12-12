@@ -1,0 +1,26 @@
+databaseChangeLog:
+  - changeSet:
+      id: 022-league-point-deductions
+      author: codex
+      changes:
+        - sql:
+            sql: |
+              CREATE TABLE league_point_deduction_revision (
+                league_id BIGINT NOT NULL,
+                season VARCHAR(16) NOT NULL,
+                deduction_id VARCHAR(36) NOT NULL,
+                revision INT NOT NULL,
+                entry_id BIGINT NOT NULL,
+                manager_id VARCHAR(32) NOT NULL,
+                team_name VARCHAR(255) NOT NULL,
+                amount INT NOT NULL,
+                note VARCHAR(1000) NOT NULL,
+                removed BOOLEAN NOT NULL DEFAULT FALSE,
+                actor_user_id BIGINT NULL,
+                created_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+                PRIMARY KEY (league_id, season, deduction_id, revision),
+                CONSTRAINT fk_deduction_league FOREIGN KEY (league_id) REFERENCES league(id) ON DELETE CASCADE,
+                CONSTRAINT fk_deduction_actor FOREIGN KEY (actor_user_id) REFERENCES app_user(id) ON DELETE SET NULL,
+                CONSTRAINT ck_deduction_amount CHECK (amount > 0 AND amount <= 100000),
+                CONSTRAINT ck_deduction_revision CHECK (revision > 0)
+              );

@@ -4,7 +4,13 @@ import { deleteTeamEmblem, uploadTeamEmblem } from './api'
 import { TeamEmblem } from './TeamEmblem'
 import { useTeamEmblems } from './teamEmblems'
 
-export function LeagueEmblemSettings({ leagueId }: { leagueId: number }) {
+export function LeagueEmblemSettings({
+  leagueId,
+  onUpgrade,
+}: {
+  leagueId: number
+  onUpgrade?: () => void
+}) {
   const { premium, loading, error, refresh } = useTeamEmblems()
   if (!premium)
     return (
@@ -19,7 +25,10 @@ export function LeagueEmblemSettings({ leagueId }: { leagueId: number }) {
             </button>
           </p>
         ) : (
-          <p>Custom team emblems require Premium. Stored emblems are kept for renewal.</p>
+          <div className="league-premium-notice">
+            <p>Custom team emblems require Premium. Stored emblems are kept for renewal.</p>
+            {onUpgrade && <button onClick={onUpgrade}>Upgrade to Premium</button>}
+          </div>
         )}
       </section>
     )

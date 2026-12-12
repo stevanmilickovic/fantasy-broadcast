@@ -45,6 +45,7 @@ export function toLeagueDiscovery(
   )
   return {
     gameweek: classic.gameweek,
+    championshipStandings: classic.championshipStandings,
     details: {
       league: {
         id: fplLeagueId,

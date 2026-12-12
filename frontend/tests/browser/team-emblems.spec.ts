@@ -54,7 +54,7 @@ test('owner uploads, replaces and removes PNG emblems with mobile-friendly contr
     await route.fulfill({ status: 204 })
   })
   await page.goto('/league/manage?leagueId=1')
-  await page.locator('summary').filter({ hasText: 'Team emblems' }).click()
+  await page.getByRole('link', { name: 'Team emblems Premium' }).click()
   const field = page.getByLabel(`Upload PNG for ${data[0].name}`, { exact: true })
   await field.setInputFiles({ name: 'photo.jpg', mimeType: 'image/jpeg', buffer: png })
   await expect(page.getByRole('alert')).toContainText('Choose a PNG')
@@ -364,7 +364,7 @@ test('downgrade clears league and export emblems and renewal restores retained i
   await page.evaluate(() => window.dispatchEvent(new Event('focus')))
   expect(loads).toBe(before)
   await page.goto('/league/manage?leagueId=1')
-  await page.locator('summary').filter({ hasText: 'Team emblems' }).click()
+  await page.getByRole('link', { name: 'Team emblems Premium' }).click()
   await expect(page.getByText(/Custom team emblems require Premium/)).toBeVisible()
   await expect(page.locator('input[type=file]')).toHaveCount(0)
   premium = true

@@ -14,7 +14,7 @@
   background:
     radial-gradient(ellipse at 90% 0, rgba(32, 230, 255, 0.035), transparent 40%), #18001d;
 }
-.customer-shell :is(button, a, summary, input, select):focus-visible {
+.customer-shell :is(button, a, summary, input, select, textarea):focus-visible {
   outline: 2px solid #20e6ff;
   outline-offset: 4px;
 }
@@ -1681,4 +1681,240 @@
   font-size: 0.8rem;
   font-weight: 700;
   color: #a4eaff;
+}
+
+.league-management-heading h1 {
+  overflow-wrap: anywhere;
+}
+.league-management-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.75rem;
+}
+.league-management-tabs a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 0.5rem;
+}
+.league-management-tabs a[aria-current='page'] {
+  background: var(--surface-strong);
+  color: var(--accent);
+  box-shadow: inset 0 -2px var(--accent);
+}
+.league-premium-label {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 650;
+  background: #eee4f4;
+  color: #57005b;
+  border-radius: 0.3rem;
+  padding: 0.2rem 0.4rem;
+  vertical-align: middle;
+}
+.league-management-content {
+  min-width: 0;
+}
+.league-management-content h2 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.league-premium-notice {
+  border-left: 3px solid var(--accent);
+  padding: 0.5rem 1rem;
+  margin-block: 1rem;
+}
+.league-deduction-settings {
+  padding-block: 1rem;
+}
+.league-deduction-form {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 1rem;
+  max-width: 48rem;
+  padding-block: 1rem;
+}
+.league-deduction-form h3,
+.league-deduction-note,
+.league-deduction-form .subscription-actions {
+  grid-column: 1 / -1;
+}
+.league-deduction-form label {
+  display: grid;
+  gap: 0.4rem;
+  font-weight: 600;
+  min-width: 0;
+}
+.league-deduction-form input,
+.league-deduction-form select,
+.league-deduction-form textarea {
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.4rem;
+  font: inherit;
+  background: #18001d;
+  color: #fff;
+}
+.league-deduction-form textarea {
+  min-height: 6rem;
+  resize: vertical;
+}
+.league-deduction-list {
+  list-style: none;
+  padding: 0;
+}
+.league-deduction-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: 1rem;
+  border-top: 1px solid var(--border);
+  padding-block: 1rem;
+}
+.league-deduction-list li > div:first-child {
+  flex: 1 1 15rem;
+  min-width: 0;
+}
+.league-deduction-list p,
+.league-deduction-history p,
+.deduction-dialog li p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-weight: 400;
+}
+.league-deduction-history {
+  margin-block: 1rem;
+}
+.league-deduction-history summary {
+  cursor: pointer;
+  padding-block: 0.75rem;
+}
+.league-deduction-history li {
+  padding-block: 0.75rem;
+}
+.championship-points {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.championship-points .deduction-score {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline dotted;
+  text-underline-offset: 0.25em;
+  cursor: pointer;
+}
+.championship-points .deduction-score::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: max(100%, 44px);
+}
+.championship-points .deduction-score:hover {
+  text-decoration-style: solid;
+}
+.championship-points .deduction-score:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.deduction-dialog {
+  box-sizing: border-box;
+  width: min(32rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  padding: 1.5rem;
+  border: 0;
+  border-radius: 0.75rem;
+  background: #18001d;
+  color: #fff;
+  text-align: left;
+  font:
+    400 1rem/1.5 Arial,
+    sans-serif;
+  white-space: normal;
+}
+.deduction-dialog header {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.deduction-dialog h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+.deduction-dialog header button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  background: transparent;
+  color: inherit;
+  border: 0;
+  cursor: pointer;
+}
+.deduction-dialog dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 0.3rem;
+}
+.deduction-dialog dd {
+  margin: 0;
+  font-weight: 700;
+}
+.deduction-dialog ul {
+  padding-left: 1.25rem;
+}
+@media (max-width: 480px) {
+  .league-deduction-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .league-management-tabs a {
+    flex: 1 1 42%;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+}
+.league-deduction-settings button,
+.league-premium-notice button {
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  background: var(--accent);
+  color: #18001d;
+  font-weight: 700;
+}
+.league-deduction-settings .secondary-action {
+  background: transparent;
+  color: var(--text);
+  border-color: var(--border);
+}
+.league-deduction-settings h3 {
+  margin-block: 1rem 0.5rem;
+}
+.league-deduction-settings > p {
+  margin-block: 0.5rem;
 }

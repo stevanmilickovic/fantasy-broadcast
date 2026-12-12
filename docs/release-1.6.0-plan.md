@@ -1,9 +1,10 @@
 # Release 1.6.0 plan: freemium leagues and league competitions
 
-Status: migration product decisions confirmed; development steps 2–5 (entitlements,
+Status: migration product decisions confirmed; development steps 2–5 and 7 (entitlements,
 Free availability, independent registrations, Free registration/Premium upgrades and
-Premium emblems) implemented and locally verified. Remaining 1.6.0 features are
-planned; custom points deductions are next. Google AdSense is deferred to a later, unspecified version. Includes season reset,
+Premium emblems and custom points deductions) implemented and locally verified.
+Remaining 1.6.0 features are planned; the modular cup assembly menu is next.
+Google AdSense is deferred to a later, unspecified version. Includes season reset,
 penalties, modular cups, manual trophies and Free export scope.
 
 Development sequence: [development plan](release-1.6.0-development-plan.md).
@@ -67,7 +68,7 @@ requests and payment retries; direct them to their existing registration instead
 ## Architecture inspected and reusable components
 
 The inspection notes below describe the planning baseline. For completed changes
-and verification, see steps 2–5 of the development plan.
+and verification, see steps 2–5 and 7 of the development plan.
 
 - Backend: Spring Boot, JDBC/MySQL, Liquibase and existing controller/service
   boundaries. Frontend: React/TypeScript/Vite, feature-local APIs, query/mutation
@@ -186,6 +187,10 @@ site approval or deployment prerequisites. Provider selection is settled.
 
 ### 5. Add points penalties in league settings
 
+Status: implemented and locally verified in development step 7. The owner confirmed
+championship-total deductions, editable/removable records with retained history, and
+continued application after Premium expiry with Premium required for further changes.
+
 Allow owners/authorized administrators to select a club/player in league settings
 and create a positive points deduction with a required description. Use existing
 league scoring and ranking rules; do not introduce a new scoring system. Apply
@@ -201,9 +206,9 @@ consistent. Record actor/time and retain amendment or removal history.
 
 Clubs and competition data are scoped to each PL season and established anew for
 the next season. Do not build stable cross-season club identities, mapping
-workflows or automatic carry-over. Settle which existing points field a deduction
-affects in each supported league type, without changing its scoring rules, and
-confirm amendment/removal behavior before implementation.
+workflows or automatic carry-over. Confirmed: deduct league points for head-to-head
+scoring and accumulated fantasy points for total-points scoring, in Draft and Classic.
+Allow edits and removal with retained actor/time and revision history.
 
 ### 6. Implement modular cups and a visual assembly menu
 
@@ -287,12 +292,14 @@ Preserve existing AI Broadcaster narration behavior and billing compatibility.
    at €6.99/month for Premium. There are no Free customers, unpaid custom emblems or
    deliberately suspended leagues. No customization grace period is needed. Verify
    stored state during implementation; no further owner input is required for step 1.
-2. Confirm Premium expiry behavior for applied deductions, running cups and trophy
-   visibility. Recommended: keep deductions effective and finish started cups,
-   while restricting new Premium administration. Preserve current-season records.
+2. Deduction expiry behavior is confirmed and implemented: keep applied deductions
+   effective; require Premium for creation, edits and removal. Confirm running-cup
+   and trophy visibility behavior separately. Recommended: finish started cups while
+   restricting new Premium administration. Preserve current-season records.
 3. Retain or change chat's current 24-hour retention. Expiry must not trigger deletion.
-4. Confirm the existing points field deducted in each league type and deduction
-   amendment/removal behavior. No new league scoring rules are requested.
+4. Deduction rules are confirmed and implemented: championship league points for
+   head-to-head and accumulated fantasy points for total-points scoring, in Draft and
+   Classic. Allow edits/removal with retained history. No new scoring system is added.
 5. Define group fixtures, ranking/ties, knockout ties, qualifier seeding, Classic
    transfer hits, blank/postponed matchweeks, late corrections and allowed cup edits.
    Group count, qualifiers and matchweek scheduling are administrator choices within

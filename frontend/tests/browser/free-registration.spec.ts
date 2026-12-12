@@ -80,7 +80,7 @@ test('Premium failure leaves the existing Free league available without duplicat
     }),
   )
   await page.goto('/league/manage?leagueId=1')
-  await page.locator('summary').filter({ hasText: 'Subscription' }).click()
+  await page.getByRole('link', { name: 'Subscription', exact: true }).click()
   await page.getByRole('button', { name: 'Upgrade to Premium' }).click()
   await expect(page.getByRole('radio', { name: 'Premium', exact: true })).toBeChecked()
   await page.getByRole('checkbox').check()

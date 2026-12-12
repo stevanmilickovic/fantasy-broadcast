@@ -108,12 +108,24 @@ Customer Draft overviews allowlist upstream display fields. FPL errors do not fo
 upstream response bodies to browsers.
 
 League owners manage privacy and follow requests through `LeagueMembershipSettings` on
-`LeagueManagementPage`, alongside `LeagueSubscriptionSettings` for billing. Pending/rejected
+`LeagueManagementPage`. Management keeps the league name above URL-linked Membership,
+Team emblems, Points deductions and Subscription sections (`section` in the query
+string). `LeagueSubscriptionSettings` owns billing. Pending/rejected
 requests live separately from approved `league_registration` rows. Request lists appear only
 in league management; registration search retains the pending status for each league. An
 owner/admin badge beside the league action menu shows the number of pending requests and
 refreshes while visible and on focus. Existing followers retain
 access when a league becomes private. Switching back to public approves pending requests.
+
+`LeagueDeductionSettings` owns Premium manager deduction forms and revision history.
+Free registrations show upgrade actions for both deductions and emblems. The backend
+returns `championshipStandings` with original/adjusted totals and public deduction
+reasons, separate from upstream FPL standings and gameweek scores. `withLiveLeague`
+uses those official totals or the independently selected adjusted live projection;
+image exports reuse the displayed rows. `DeductionPoints` provides the same native
+deduction dialog from an underlined, clickable points value in league and broadcast standings. Applied deductions remain visible
+and effective on Free. Mutations carry the season and revision to reject stale forms;
+creation IDs survive retries until a confirmed success.
 
 `features/chat/LeagueChat` and `useLeagueChat` own plain-text messaging, bounded history,
 send retries and expiry. The Chat tab works without an FPL overview. The backend checks

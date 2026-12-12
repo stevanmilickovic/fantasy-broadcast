@@ -41,3 +41,5 @@ databaseChangeLog:
       file: db/changelog/changes/020-free-league-availability.yaml
   - include:
       file: db/changelog/changes/021-owner-scoped-league-registrations.yaml
+  - include:
+      file: db/changelog/changes/022-league-point-deductions.yaml

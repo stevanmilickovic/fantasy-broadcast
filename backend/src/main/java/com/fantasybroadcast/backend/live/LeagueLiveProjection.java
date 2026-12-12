@@ -101,5 +101,10 @@ public class LeagueLiveProjection {
 	private record Pairing(int id,String home,String away,Integer homeOfficial,Integer awayOfficial,boolean knockout) { }
 	public record CurrentMatch(int id,int event,String firstManagerId,String secondManagerId,Integer firstPoints,Integer secondPoints,String status) { }
 	public record Projection(FplLeagueType source,int gameweek,Instant pointsFetchedAt,Instant fixturesFetchedAt,String status,int baselineGameweek,
-			Map<String,Integer> managerScores,List<CurrentMatch> matchups,List<LiveStandingView> standings,String scoresUnavailableReason,String standingsUnavailableReason) { }
+			Map<String,Integer> managerScores,List<CurrentMatch> matchups,List<LiveStandingView> standings,String scoresUnavailableReason,String standingsUnavailableReason) {
+		public Projection withStandings(List<LiveStandingView> rows) {
+			return new Projection(source, gameweek, pointsFetchedAt, fixturesFetchedAt, status, baselineGameweek,
+					managerScores, matchups, rows, scoresUnavailableReason, standingsUnavailableReason);
+		}
+	}
 }

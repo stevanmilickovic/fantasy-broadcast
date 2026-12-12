@@ -40,7 +40,7 @@ class CustomerLeagueControllerTests {
 		var sessions = new SessionService();
 		var leagues = mock(LeagueRegistrationService.class);
 		var controller = new CustomerLeagueController(sessions, leagues, mock(BroadcastScheduleService.class), mock(MockLiveStateService.class),
-				mock(FplDraftClient.class), new FplDraftMapper(), new BroadcastSecurityProperties(), mock(com.fantasybroadcast.backend.payment.SubscriptionService.class));
+				mock(FplDraftClient.class), new FplDraftMapper(), new BroadcastSecurityProperties(), mock(com.fantasybroadcast.backend.payment.SubscriptionService.class), mock(com.fantasybroadcast.backend.customer.LeagueDeductionService.class));
 		var request = new MockHttpServletRequest();
 		assertThatThrownBy(() -> controller.entitlements(request, 41)).isInstanceOf(ResponseStatusException.class);
 		verifyNoInteractions(leagues);
@@ -82,7 +82,7 @@ class CustomerLeagueControllerTests {
 					"""));
 		}
 		var controller = new CustomerLeagueController(sessions, leagues, mock(BroadcastScheduleService.class), mock(MockLiveStateService.class),
-				client, new FplDraftMapper(), new BroadcastSecurityProperties(), mock(com.fantasybroadcast.backend.payment.SubscriptionService.class));
+				client, new FplDraftMapper(), new BroadcastSecurityProperties(), mock(com.fantasybroadcast.backend.payment.SubscriptionService.class), mock(com.fantasybroadcast.backend.customer.LeagueDeductionService.class));
 
 		var overview = controller.leagueOverview(request, 41);
 
@@ -133,7 +133,7 @@ class CustomerLeagueControllerTests {
 		when(mapper.mapDraftEventLive(client.getDraftEventLive(2))).thenReturn(new FplDraftEventLive(java.util.List.of(), java.util.List.of()));
 		when(mapper.mapDraftPlayers(org.mockito.ArgumentMatchers.any(JsonNode.class), org.mockito.ArgumentMatchers.eq(bootstrap))).thenReturn(players);
 		var controller = new CustomerLeagueController(sessions, leagues, mock(BroadcastScheduleService.class), mock(MockLiveStateService.class),
-				client, mapper, new BroadcastSecurityProperties(), mock(com.fantasybroadcast.backend.payment.SubscriptionService.class));
+				client, mapper, new BroadcastSecurityProperties(), mock(com.fantasybroadcast.backend.payment.SubscriptionService.class), mock(com.fantasybroadcast.backend.customer.LeagueDeductionService.class));
 
 		var overview = controller.draftLeagueOverview(request, 41);
 
@@ -147,7 +147,7 @@ class CustomerLeagueControllerTests {
 	@Test
 	void rejectsAnUnauthenticatedDraftOverviewRequestBeforeCallingFpl() {
 		var controller = new CustomerLeagueController(new SessionService(), mock(LeagueRegistrationService.class), mock(BroadcastScheduleService.class),
-				mock(MockLiveStateService.class), mock(FplDraftClient.class), mock(FplDraftMapper.class), new BroadcastSecurityProperties(), mock(com.fantasybroadcast.backend.payment.SubscriptionService.class));
+				mock(MockLiveStateService.class), mock(FplDraftClient.class), mock(FplDraftMapper.class), new BroadcastSecurityProperties(), mock(com.fantasybroadcast.backend.payment.SubscriptionService.class), mock(com.fantasybroadcast.backend.customer.LeagueDeductionService.class));
 
 		assertThatThrownBy(() -> controller.draftLeagueOverview(new MockHttpServletRequest(), 41))
 				.isInstanceOf(ResponseStatusException.class)
@@ -178,7 +178,7 @@ class CustomerLeagueControllerTests {
 		when(mapper.mapPlayers(bootstrap)).thenReturn(java.util.List.of(new FplPlayer(12, "Player", "Test Player", "Club", 1, "MID", null, availability)));
 		when(mapper.mapLivePlayers(liveRoot)).thenReturn(java.util.List.of(livePlayer));
 		var controller = new CustomerLeagueController(sessions, leagues, mock(BroadcastScheduleService.class), mock(MockLiveStateService.class),
-				client, mapper, new BroadcastSecurityProperties(), mock(com.fantasybroadcast.backend.payment.SubscriptionService.class));
+				client, mapper, new BroadcastSecurityProperties(), mock(com.fantasybroadcast.backend.payment.SubscriptionService.class), mock(com.fantasybroadcast.backend.customer.LeagueDeductionService.class));
 
 		var details = controller.playerDetails(request, 41, 12, 3);
 

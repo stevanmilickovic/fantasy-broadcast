@@ -143,6 +143,7 @@ export function CustomerDashboard({
         selectedLeague &&
         (selectedLeague.ownerUserId === user.id || user.role === 'ADMIN') && (
           <LeagueManagementPage
+            search={search}
             key={selectedLeague.id}
             league={selectedLeague}
             navigate={onNavigate}

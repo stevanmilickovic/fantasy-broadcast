@@ -8,6 +8,25 @@ export function withLiveLeague(
   liveStandings: boolean,
   liveMatchups = liveStandings,
 ): LeagueDiscoveryState {
+  if (discovery.championshipStandings?.length) {
+    discovery = {
+      ...discovery,
+      details: {
+        ...discovery.details,
+        standings: discovery.championshipStandings.map((row) => ({
+          ...discovery.details.standings.find(
+            (standing) => String(standingEntryId(standing)) === row.teamId,
+          ),
+          league_entry: Number(row.teamId),
+          rank: row.position,
+          total: row.total,
+          points_for: row.pointsFor,
+          originalTotal: row.originalTotal,
+          deductions: row.deductions,
+        })),
+      },
+    }
+  }
   if (!live || live.gameweek !== discovery.gameweek) return discovery
   const matches =
     !liveMatchups || live.scoresUnavailableReason || !live.matchups.length
@@ -50,6 +69,8 @@ export function withLiveLeague(
           league_entry: Number(row.teamId),
           rank: row.position,
           total: row.total,
+          originalTotal: row.originalTotal,
+          deductions: row.deductions,
           points_for: row.pointsFor,
           last_rank:
             discovery.details.standings.find(

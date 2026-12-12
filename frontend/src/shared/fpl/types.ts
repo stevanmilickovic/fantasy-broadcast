@@ -23,6 +23,8 @@ export type FplLeagueMatch = {
 }
 
 export type FplStanding = {
+  originalTotal?: number | null
+  deductions?: import('../../features/leagues/deductions').PointDeduction[]
   league_entry?: number
   leagueEntryId?: number
   rank: number
@@ -132,6 +134,7 @@ export type FplDraftEventLive = {
 }
 
 export type LeagueDiscoveryState = {
+  championshipStandings?: import('../../features/broadcast/types').LiveStandingView[]
   gameweek?: number
   details: FplLeagueDetailsRaw
   elementStatus: FplElementStatusRaw
@@ -146,6 +149,7 @@ export type DiscoveryTab = 'teams' | 'compositions' | 'matchups' | 'standings'
 export type FplLeagueType = 'DRAFT' | 'CLASSIC'
 export type FplLeagueScoring = 'H2H' | 'TOTAL_POINTS'
 export type ClassicLeagueDiscovery = {
+  championshipStandings?: import('../../features/broadcast/types').LiveStandingView[]
   leagueName: string
   scoringType: 'H2H' | 'TOTAL_POINTS'
   gameweek: number
@@ -178,6 +182,7 @@ export type ClassicLeagueDiscovery = {
 }
 
 export type DraftLeagueDiscovery = {
+  championshipStandings?: import('../../features/broadcast/types').LiveStandingView[]
   gameweek: number
   details: FplLeagueDetailsRaw
   elementStatus: FplElementStatusRaw

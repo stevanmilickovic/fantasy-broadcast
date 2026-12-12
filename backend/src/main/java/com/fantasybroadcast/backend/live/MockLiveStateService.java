@@ -69,6 +69,7 @@ public class MockLiveStateService {
 	private final NarrationProperties narrationProperties;
 	private final BroadcastNotificationRepository notificationRepository;
 	private final LeagueLiveUpdates leagueUpdates;
+	private final com.fantasybroadcast.backend.customer.LeagueDeductionService deductions;
 	private final List<SseEmitter> emitters = new CopyOnWriteArrayList<>();
 	private final ScheduledExecutorService sequenceExecutor = Executors.newSingleThreadScheduledExecutor();
 	private int currentIndex;
@@ -96,7 +97,8 @@ public class MockLiveStateService {
 			ObjectProvider<NarrationJobService> narrationJobService,
 			ObjectProvider<BroadcastNarrationRepository> narrationRepository,
 			ObjectProvider<NarrationProperties> narrationProperties,
-			ObjectProvider<BroadcastNotificationRepository> notificationRepository, LeagueLiveUpdates leagueUpdates) {
+			ObjectProvider<BroadcastNotificationRepository> notificationRepository, LeagueLiveUpdates leagueUpdates,
+			ObjectProvider<com.fantasybroadcast.backend.customer.LeagueDeductionService> deductions) {
 		this.fplClient = fplClient;
 		this.fplMapper = fplMapper;
 		this.narrationJobService = narrationJobService.getIfAvailable();
@@ -104,6 +106,7 @@ public class MockLiveStateService {
 		this.narrationProperties = narrationProperties.getIfAvailable();
 		this.notificationRepository = notificationRepository.getIfAvailable();
 		this.leagueUpdates = leagueUpdates;
+		this.deductions = deductions.getIfAvailable();
 		try {
 			var resource = new ClassPathResource("mock/live-sequence.json");
 			this.snapshots = objectMapper.readValue(resource.getInputStream(), MockLiveSequence.class).snapshots();
@@ -140,6 +143,7 @@ public class MockLiveStateService {
 		log.info("Starting broadcast session: leagueKey={}, fplLeagueId={}, type={}, scoring={}", leagueKey, fplLeagueId, leagueType, scoringType);
 		var session = new RealSession();
 		session.leagueId = fplLeagueId;
+		session.localLeagueId = leagueKey;
 		session.aiNarrationEnabled = aiNarrationEnabled;
 		session.voiceNarrationEnabled = voiceNarrationEnabled;
 		session.state = fetchSessionState(session, fplLeagueId, leagueType, scoringType).withVoiceNarrationEnabled(voiceNarrationEnabled);
@@ -265,6 +269,11 @@ public class MockLiveStateService {
 		session.previousPoints = playerPoints(state);
 		session.previousLivePlayers = fetchedRealLivePlayers;
 		session.leagueProjection = leagueProjection(session.snapshot, state);
+		if (deductions != null && session.localLeagueId > 0) {
+			var adjusted = deductions.adjust(session.localLeagueId, leagueType, scoringType, state.standings());
+			state = new LiveStateResponse(state.status(), state.sequence(), state.gameweek(), state.matchups(), state.teams(), adjusted, state.events(), state.commentary(), state.voiceNarrationEnabled());
+			session.leagueProjection = session.leagueProjection.withStandings(adjusted);
+		}
 		return state;
 	}
 
@@ -471,6 +480,7 @@ public class MockLiveStateService {
 
 	private static class RealSession {
 		long leagueId;
+		long localLeagueId;
 		LiveStateResponse state;
 		LiveStateResponse publishedState;
 		LeagueLiveProjection.Projection leagueProjection;
