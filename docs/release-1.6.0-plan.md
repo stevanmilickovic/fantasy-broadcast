@@ -2,9 +2,9 @@
 
 Status: migration product decisions confirmed; development steps 2–5 (entitlements,
 Free availability, independent registrations, Free registration/Premium upgrades and
-Premium emblems) implemented and locally verified. Remaining features are
-planned. Includes the agreed AdSense, season reset, penalties, modular cups, manual
-trophies and Free export scope.
+Premium emblems) implemented and locally verified. Remaining 1.6.0 features are
+planned; custom points deductions are next. Google AdSense is deferred to a later, unspecified version. Includes season reset,
+penalties, modular cups, manual trophies and Free export scope.
 
 Development sequence: [development plan](release-1.6.0-development-plan.md).
 
@@ -25,9 +25,8 @@ Fantasy Broadcast league registration.
 | Live match broadcasts, including live broadcast points | Everything in Free |
 | Live league-view standings and matchups, plus regular FPL fixtures and results | |
 | Team and squad information | Custom team emblems |
-| Standard broadcast appearance | Advertisement-free experience |
+| Standard broadcast appearance | |
 | Regular FPL league data and league chat | |
-| Google AdSense advertisements | |
 | Existing image exports | |
 | | Custom league penalties and point deductions |
 | | Custom cups with knockout or group-to-knockout formats |
@@ -170,7 +169,11 @@ club identity or customization continuity is required.
 Do not delete records because premium expired. Chat's existing 24-hour cleanup is a
 separate retention policy requiring an explicit decision below.
 
-### 4. Add Google AdSense support
+### 4. Google AdSense support — deferred beyond 1.6.0
+
+Status: deferred by the owner to a later, unspecified version. No advertising
+integration, consent changes or AdSense release checks are required for 1.6.0.
+The following requirements are retained for that future work.
 
 Use Google AdSense for Free leagues. Add entitlement-aware placements outside
 essential broadcast content and controls. Premium suppresses advertisements for
@@ -297,8 +300,9 @@ Preserve existing AI Broadcaster narration behavior and billing compatibility.
 6. Confirm trophy editing/removal and repeated assignments, plus season rollover
    handling of old records. No cross-season club mapping, persistent cabinet or
    automatic trophy awards are required; assignment year must be selectable.
-7. Choose AdSense formats/placements and settle consent/privacy requirements and
-   deployment prerequisites. The provider is already Google AdSense.
+7. Deferred beyond 1.6.0: choose AdSense formats/placements and settle consent/privacy
+   requirements and deployment prerequisites when advertising work resumes. The
+   provider remains Google AdSense.
 
 Resolve each item before its dependent feature, without blocking independent work.
 Do not infer AI image generation, new commentator pricing or cross-season continuity.
@@ -332,8 +336,8 @@ Do not infer AI image generation, new commentator pricing or cross-season contin
 - Verify manual trophy creation, image validation, year selection, assignment and
   team-view display, permissions and registration isolation. Confirm season reset
   does not require identity matching or automatic trophy carry-over.
-- Verify AdSense disappears for all Premium viewers and leaves controls usable on
-  Free, including blocked/failed ad loading. Verify existing image exports remain Free.
+- Verify existing image exports remain Free. AdSense verification is deferred with
+  the advertising integration beyond 1.6.0.
 - Run focused backend regression tests, frontend `npm run check`, and fresh-build
   browser workflows across phone portrait/landscape, tablet, desktop and TV layouts.
   Use configured Paddle sandbox and provider checks for affected integrations.

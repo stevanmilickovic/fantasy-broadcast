@@ -1,7 +1,9 @@
 # Release 1.6.0 development plan
 
 Status: step 1 product decisions confirmed; steps 2–5 implemented and locally verified.
-Steps 6–12 remain planned; version 1.6.0 has not been released.
+Step 6 (AdSense) is deferred beyond 1.6.0 to a later, unspecified version.
+Steps 7–12 remain planned; custom points deductions (step 7) are next.
+Version 1.6.0 has not been released.
 
 Based on the [release requirements](release-1.6.0-plan.md). Outstanding product
 choices below remain decisions to resolve before their dependent implementation.
@@ -147,7 +149,10 @@ Backend authorization applies on every request; open-page appearance follows the
 30-second refresh or a focus/visibility check. No production changes or live Paddle
 operations were performed. Cross-season identity or automatic carry-over is not added.
 
-## 6. Add Google AdSense advertisements
+## 6. Google AdSense advertisements — deferred beyond 1.6.0
+
+Status: deferred by the owner to a later, unspecified version. Skip this step for
+1.6.0 and proceed to step 7. The requirements below are retained for future work.
 
 Use Google AdSense. After settling formats, placements, consent/privacy requirements
 and account/site prerequisites, integrate ads outside essential content and controls.
@@ -157,6 +162,8 @@ Check responsive layouts, layout stability, and continued access to scores and
 controls.
 
 ## 7. Add points penalties through league settings
+
+Status: next implementation step; confirm the deduction rules below before coding.
 
 Allow authorized administrators to create a points deduction with a description
 for a club/player in league settings. Reuse existing scoring and ranking rules;
@@ -235,7 +242,8 @@ internal codes and existing prices. Reconcile pricing, registration, management,
 and policy copy.
 
 Run migration checks, backend regressions, frontend checks, responsive browser
-workflows, and configured Paddle/AdSense checks. Include ad loading failures, accessible penalty
+workflows, and configured Paddle checks. AdSense integration and checks are deferred
+beyond this release. Include accessible penalty
 details, cup assembly/scheduling, manual trophies and Free exports. Verify privacy boundaries and
 subscription transitions across active sessions. Update release documentation and
 bump versions only when 1.6.0 is ready.
